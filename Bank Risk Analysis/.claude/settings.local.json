@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"import pandas, numpy, openpyxl; print\\('pandas', pandas.__version__\\); print\\('numpy', numpy.__version__\\); print\\('openpyxl', openpyxl.__version__\\)\")"
+    ]
+  }
+}

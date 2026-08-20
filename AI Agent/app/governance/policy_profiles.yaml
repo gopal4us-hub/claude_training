@@ -1,0 +1,23 @@
+# Region/policy profiles (CLAUDE.md section 9).
+# Each profile must be reviewed and approved by legal/compliance before
+# production use. These defaults are placeholders describing the *shape*
+# of a profile, not a compliance certification.
+profiles:
+  us-default:
+    label: "United States - default"
+    data_residency: "us"
+    retention_days: 2555  # ~7 years, placeholder for financial records retention
+    requires_human_approval_for_export: true
+    notes: >
+      Placeholder profile. Legal/compliance must confirm applicable
+      federal/state privacy and financial recordkeeping requirements
+      before this profile is used with real data.
+  eu-default:
+    label: "European Union / EEA - default"
+    data_residency: "eu"
+    retention_days: 2555
+    requires_human_approval_for_export: true
+    notes: >
+      Placeholder profile. Legal/compliance must confirm GDPR and any
+      applicable local AI/privacy obligations before this profile is used
+      with real data.

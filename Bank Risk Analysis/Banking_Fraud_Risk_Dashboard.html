@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Banking Fraud Risk Dashboard Analytics</title>
+<style>
+:root{
+  --primary:#0f4c81;
+  --primary-dark:#0a3660;
+  --primary-light:#e8f1fb;
+  --accent:#2e86de;
+  --danger:#c0392b;
+  --danger-light:#fdecea;
+  --warning:#b9770e;
+  --warning-light:#fef5e7;
+  --success:#1e8449;
+  --success-light:#eafaf1;
+  --bg:#f3f5f9;
+  --card:#ffffff;
+  --text:#1f2937;
+  --muted:#667085;
+  --border:#e2e8f0;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+h1,h2,h3,h4{margin:0 0 .4rem 0;}
+p{margin:0 0 .6rem 0;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+::-webkit-scrollbar{height:8px;width:8px;}
+::-webkit-scrollbar-thumb{background:#c7ccd6;border-radius:4px;}
+
+/* ---------- Marquees ---------- */
+.marquee-wrap{background:var(--primary-dark);color:#fff;overflow:hidden;white-space:nowrap;height:32px;display:flex;align-items:center;position:relative;}
+.marquee-wrap.secondary{background:var(--primary);height:30px;}
+.marquee-track{display:flex;width:max-content;animation:marqueeMove 26s linear infinite;}
+.marquee-wrap:hover .marquee-track{animation-play-state:paused;}
+.marquee-content{display:flex;align-items:center;flex-shrink:0;}
+.marquee-content span{padding:0 2rem;font-size:.82rem;letter-spacing:.05em;font-weight:600;white-space:nowrap;}
+@keyframes marqueeMove{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ---------- Header ---------- */
+header.app-header{background:var(--card);border-bottom:1px solid var(--border);padding:.9rem 1.4rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;}
+.brand{display:flex;align-items:center;gap:.7rem;}
+.brand .logo{width:42px;height:42px;border-radius:9px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#fff;flex-shrink:0;}
+.brand-title{font-size:1.15rem;font-weight:700;color:var(--primary-dark);}
+.brand-sub{font-size:.75rem;color:var(--muted);}
+.header-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;}
+.status-line{font-size:.72rem;color:var(--muted);width:100%;margin-top:.3rem;}
+
+.btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:.5rem .85rem;border-radius:8px;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:.4rem;transition:.15s;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn.primary:hover{background:var(--primary-dark);}
+.btn.danger{color:var(--danger);}
+.btn.danger:hover{border-color:var(--danger);background:var(--danger-light);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.file-input-label{position:relative;overflow:hidden;}
+.file-input-label input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+.checkbox-row{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:var(--muted);}
+
+/* ---------- Nav Tabs ---------- */
+nav.tabs{background:var(--card);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;padding:0 1rem;}
+nav.tabs button{background:none;border:none;padding:.85rem 1.1rem;font-size:.85rem;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;}
+nav.tabs button:hover{color:var(--primary);}
+nav.tabs button.active{color:var(--primary);border-bottom-color:var(--primary);}
+
+main{padding:1.3rem;max-width:1400px;margin:0 auto;}
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;}
+.grid{display:grid;gap:1rem;}
+.kpi-grid{grid-template-columns:repeat(4,1fr);}
+.chart-grid-2{grid-template-columns:repeat(2,1fr);}
+.chart-grid-3{grid-template-columns:repeat(3,1fr);}
+@media (max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr);}.chart-grid-2{grid-template-columns:1fr;}.chart-grid-3{grid-template-columns:1fr;}}
+@media (max-width:560px){.kpi-grid{grid-template-columns:1fr;}}
+
+.kpi-card{position:relative;overflow:hidden;}
+.kpi-card .kpi-icon{font-size:1.4rem;position:absolute;top:1rem;right:1rem;opacity:.25;}
+.kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;}
+.kpi-value{font-size:1.6rem;font-weight:800;color:var(--primary-dark);margin-top:.25rem;}
+.kpi-sub{font-size:.72rem;color:var(--muted);margin-top:.2rem;}
+.kpi-card.danger .kpi-value{color:var(--danger);}
+.kpi-card.warning .kpi-value{color:var(--warning);}
+.kpi-card.success .kpi-value{color:var(--success);}
+
+.chart-card canvas{max-height:280px;}
+.chart-card h4{font-size:.85rem;color:var(--primary-dark);display:flex;align-items:center;gap:.35rem;}
+.info-dot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-size:.65rem;font-weight:700;cursor:help;}
+
+.section-title{font-size:1.05rem;color:var(--primary-dark);margin-bottom:.2rem;}
+.section-desc{font-size:.8rem;color:var(--muted);margin-bottom:1rem;}
+
+.exec-summary{background:var(--primary-light);border-left:4px solid var(--primary);border-radius:8px;padding:1rem;font-size:.88rem;line-height:1.55;margin-bottom:1.2rem;}
+.exec-summary strong{color:var(--primary-dark);}
+
+.insight-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.6rem;}
+.insight-list li{background:#fafbfd;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:8px;padding:.7rem .9rem;font-size:.86rem;line-height:1.5;}
+
+.reco-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem;}
+@media (max-width:800px){.reco-grid{grid-template-columns:1fr;}}
+.reco-card{border-radius:8px;padding:.85rem .95rem;border:1px solid var(--border);position:relative;}
+.reco-card .badge{position:absolute;top:.7rem;right:.8rem;}
+.reco-card p{font-size:.85rem;margin-top:.4rem;line-height:1.45;}
+.reco-card h5{font-size:.85rem;color:var(--primary-dark);margin:0;padding-right:5rem;}
+
+.badge{display:inline-block;font-size:.68rem;font-weight:700;padding:.15rem .55rem;border-radius:20px;text-transform:uppercase;letter-spacing:.03em;}
+.badge.critical{background:var(--danger-light);color:var(--danger);}
+.badge.warning{background:var(--warning-light);color:var(--warning);}
+.badge.normal{background:var(--success-light);color:var(--success);}
+.badge.info{background:var(--primary-light);color:var(--primary);}
+
+.trigger-list{display:flex;flex-direction:column;gap:.7rem;}
+.trigger-card{border:1px solid var(--border);border-left:5px solid var(--muted);border-radius:8px;padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;}
+.trigger-card.critical{border-left-color:var(--danger);}
+.trigger-card.warning{border-left-color:var(--warning);}
+.trigger-card.normal{border-left-color:var(--success);}
+.trigger-info h5{font-size:.86rem;margin:0;color:var(--primary-dark);}
+.trigger-info p{font-size:.76rem;color:var(--muted);margin:.2rem 0 0 0;}
+.trigger-metric{text-align:right;}
+.trigger-metric .val{font-size:1.15rem;font-weight:800;}
+.trigger-metric .thr{font-size:.68rem;color:var(--muted);}
+
+/* ---------- Workflow ---------- */
+.workflow-row{display:flex;flex-wrap:wrap;align-items:center;gap:0;justify-content:center;}
+.workflow-step{background:#fff;border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;width:150px;text-align:center;box-shadow:var(--shadow);}
+.workflow-step .num{width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto .4rem auto;}
+.workflow-step .title{font-size:.75rem;font-weight:700;color:var(--primary-dark);}
+.workflow-step .desc{font-size:.66rem;color:var(--muted);margin-top:.2rem;}
+.workflow-arrow{font-size:1.3rem;color:var(--accent);padding:0 .4rem;flex-shrink:0;}
+@media (max-width:900px){.workflow-row{flex-direction:column;}.workflow-arrow{transform:rotate(90deg);padding:.2rem 0;}}
+
+/* ---------- Data Preview ---------- */
+.preview-toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.8rem;justify-content:space-between;}
+.preview-toolbar input[type=text]{padding:.45rem .7rem;border:1px solid var(--border);border-radius:8px;font-size:.8rem;width:240px;}
+.table-wrap{overflow:auto;max-height:480px;border:1px solid var(--border);border-radius:8px;}
+table.preview-table{border-collapse:collapse;width:100%;font-size:.76rem;}
+table.preview-table th{background:var(--primary-light);color:var(--primary-dark);position:sticky;top:0;text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.preview-table td{padding:.4rem .6rem;border-bottom:1px solid #f1f2f4;white-space:nowrap;}
+table.preview-table tr:hover td{background:#f8fafc;}
+.pagination{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;margin-top:.7rem;font-size:.78rem;color:var(--muted);}
+
+/* ---------- Chatbot ---------- */
+.chat-wrap{display:flex;flex-direction:column;height:560px;}
+.chat-window{flex:1;overflow-y:auto;padding:1rem;border:1px solid var(--border);border-radius:8px;background:#fafbfd;display:flex;flex-direction:column;gap:.7rem;}
+.msg{max-width:75%;padding:.55rem .8rem;border-radius:10px;font-size:.85rem;line-height:1.45;}
+.msg.bot{background:#fff;border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:2px;}
+.msg.user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-right-radius:2px;}
+.msg .ts{display:block;font-size:.62rem;opacity:.6;margin-top:.25rem;}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0;}
+.chip{background:var(--primary-light);color:var(--primary);border:none;padding:.35rem .7rem;border-radius:20px;font-size:.72rem;font-weight:600;}
+.chip:hover{background:var(--accent);color:#fff;}
+.chat-input-row{display:flex;gap:.5rem;margin-top:.7rem;}
+.chat-input-row input{flex:1;padding:.6rem .8rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;}
+
+/* ---------- Toast ---------- */
+#toastHost{position:fixed;bottom:1.2rem;right:1.2rem;display:flex;flex-direction:column;gap:.5rem;z-index:999;max-width:340px;}
+.toast{background:#1f2937;color:#fff;padding:.7rem .9rem;border-radius:8px;font-size:.8rem;box-shadow:var(--shadow);border-left:4px solid var(--accent);animation:slideIn .2s ease;}
+.toast.error{border-left-color:var(--danger);}
+.toast.success{border-left-color:var(--success);}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted);}
+.empty-state .big{font-size:2.2rem;margin-bottom:.5rem;}
+
+footer.app-footer{text-align:center;font-size:.72rem;color:var(--muted);padding:1.2rem;}
+</style>
+</head>
+<body>
+
+<div class="marquee-wrap" title="Application banner">
+  <div class="marquee-track" id="brandMarquee">
+    <div class="marquee-content">
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+    </div>
+    <div class="marquee-content">
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+      <span>🏦 BANKING FRAUD RISK DASHBOARD ANALYTICS</span>
+    </div>
+  </div>
+</div>
+
+<div class="marquee-wrap secondary" title="Live insights ticker, updates after analysis">
+  <div class="marquee-track" id="insightMarquee">
+    <div class="marquee-content"><span>Load sample data or upload files to populate the live insights ticker…</span></div>
+    <div class="marquee-content"><span>Load sample data or upload files to populate the live insights ticker…</span></div>
+  </div>
+</div>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="logo">🛡️</div>
+    <div>
+      <div class="brand-title">Banking Fraud Risk Dashboard</div>
+      <div class="brand-sub">Upload transaction data or use synthetic sample data to auto-generate risk analytics</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <label class="btn file-input-label" title="Upload one or more CSV/Excel files (.csv, .xlsx, .xls)">
+      📁 Upload Files
+      <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls" />
+    </label>
+    <span class="checkbox-row" title="If checked, uploaded files are added to the currently loaded dataset instead of replacing it">
+      <input type="checkbox" id="appendToggle" /> Append to current data
+    </span>
+    <button class="btn primary" id="btnSample" title="Generate 500 rows of synthetic fraud transaction data">🎲 Load Sample Data (500 rows)</button>
+    <button class="btn" id="btnExport" title="Download a text summary of KPIs, insights and recommendations">⬇️ Export Summary</button>
+    <button class="btn danger" id="btnClear" title="Clear all loaded data">🗑️ Clear Data</button>
+  </div>
+  <div class="status-line" id="statusLine">No data loaded yet. Click "Load Sample Data" to see the dashboard in action, or upload your own CSV/Excel files.</div>
+</header>
+
+<nav class="tabs" id="tabNav">
+  <button data-tab="dashboard" class="active">📊 Dashboard</button>
+  <button data-tab="analytics">📈 Analytics</button>
+  <button data-tab="insights">💡 Insights</button>
+  <button data-tab="recommendations">✅ Recommendations</button>
+  <button data-tab="triggers">🚨 Triggers</button>
+  <button data-tab="workflow">🔀 Workflow</button>
+  <button data-tab="preview">🗂️ Data Preview</button>
+  <button data-tab="chatbot">🤖 AI Chatbot</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section class="section active" id="section-dashboard">
+    <div class="section-title">Executive Dashboard</div>
+    <div class="section-desc">High-level KPIs and executive summary generated automatically from the combined dataset.</div>
+    <div class="exec-summary" id="execSummary">Load data to generate the executive summary.</div>
+    <div class="grid kpi-grid" id="kpiGrid"></div>
+    <div class="grid chart-grid-2" style="margin-top:1rem;">
+      <div class="card chart-card">
+        <h4>Fraud vs Legitimate <span class="info-dot" title="Share of transactions flagged as fraudulent vs legitimate">i</span></h4>
+        <canvas id="chartFraudDonut"></canvas>
+      </div>
+      <div class="card chart-card">
+        <h4>Risk Level Distribution <span class="info-dot" title="Distribution of transactions across Low / Medium / High risk levels">i</span></h4>
+        <canvas id="chartRiskLevel"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="section" id="section-analytics">
+    <div class="section-title">Detailed Analytics</div>
+    <div class="section-desc">Segment-level breakdowns of transaction volume and fraud concentration.</div>
+    <div class="grid chart-grid-2">
+      <div class="card chart-card"><h4>Fraud Rate by Channel <span class="info-dot" title="Fraud rate (%) per transaction channel">i</span></h4><canvas id="chartChannelFraud"></canvas></div>
+      <div class="card chart-card"><h4>Fraud Rate by Transaction Type <span class="info-dot" title="Fraud rate (%) per transaction type">i</span></h4><canvas id="chartTypeFraud"></canvas></div>
+      <div class="card chart-card"><h4>Monthly Volume &amp; Fraud Trend <span class="info-dot" title="Transaction volume and fraud case counts aggregated by month">i</span></h4><canvas id="chartTrend"></canvas></div>
+      <div class="card chart-card"><h4>Fraud Rate by Hour of Day <span class="info-dot" title="Fraud rate (%) for each hour of the day (0-23)">i</span></h4><canvas id="chartHourFraud"></canvas></div>
+      <div class="card chart-card"><h4>Average Amount by Account Type <span class="info-dot" title="Average transaction amount per account type">i</span></h4><canvas id="chartAccountAmount"></canvas></div>
+      <div class="card chart-card"><h4>Top Locations by Fraud Count <span class="info-dot" title="Top 8 locations ranked by number of fraud cases">i</span></h4><canvas id="chartLocationFraud"></canvas></div>
+    </div>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section class="section" id="section-insights">
+    <div class="section-title">Automated Insights</div>
+    <div class="section-desc">Data-driven observations generated by comparing segment statistics against overall averages.</div>
+    <ul class="insight-list" id="insightList"></ul>
+  </section>
+
+  <!-- RECOMMENDATIONS -->
+  <section class="section" id="section-recommendations">
+    <div class="section-title">Business Recommendations</div>
+    <div class="section-desc">Actionable recommendations mapped to the risk triggers detected in the current dataset.</div>
+    <div class="reco-grid" id="recoGrid"></div>
+  </section>
+
+  <!-- TRIGGERS -->
+  <section class="section" id="section-triggers">
+    <div class="section-title">Business Triggers &amp; Alerts</div>
+    <div class="section-desc">Rule-based thresholds evaluated in real time against the loaded dataset.</div>
+    <div class="trigger-list" id="triggerList"></div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section class="section" id="section-workflow">
+    <div class="section-title">Analysis Workflow</div>
+    <div class="section-desc">How data flows through the application, from upload to chatbot query.</div>
+    <div class="card">
+      <div class="workflow-row" id="workflowRow"></div>
+    </div>
+  </section>
+
+  <!-- DATA PREVIEW -->
+  <section class="section" id="section-preview">
+    <div class="section-title">Data Preview</div>
+    <div class="section-desc">Combined records from all loaded sources.</div>
+    <div class="card">
+      <div class="preview-toolbar">
+        <input type="text" id="previewSearch" placeholder="Search across all columns…" title="Filter rows by any column value" />
+        <div>
+          <label style="font-size:.78rem;color:var(--muted);">Rows per page:
+            <select id="pageSizeSelect" title="Number of rows shown per page">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="preview-table" id="previewTable"><thead></thead><tbody></tbody></table></div>
+      <div class="pagination">
+        <span id="pageInfo">No rows</span>
+        <button class="btn" id="prevPage" title="Previous page">◀ Prev</button>
+        <button class="btn" id="nextPage" title="Next page">Next ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHATBOT -->
+  <section class="section" id="section-chatbot">
+    <div class="section-title">AI Fraud Analytics Chatbot</div>
+    <div class="section-desc">Ask questions about the currently loaded dataset. Answers are computed live from the analysis engine.</div>
+    <div class="card chat-wrap">
+      <div class="chat-window" id="chatWindow"></div>
+      <div class="chat-suggestions" id="chatSuggestions"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="e.g. What is the fraud rate? Which channel is riskiest?" title="Type a question about the loaded data" />
+        <button class="btn primary" id="chatSend">Send ➤</button>
+        <button class="btn" id="chatClear" title="Clear conversation">Clear</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">Banking Fraud Risk Dashboard Analytics — Internal corporate demonstration build. All data shown is synthetic or provided by the user; no real customer data is transmitted (all processing happens locally in the browser).</footer>
+
+<div id="toastHost"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   GLOBAL STATE
+   ========================================================= */
+var state = {
+  previewRecords: [],   // raw rows for the data preview table (union of columns + Source File)
+  analysisRecords: [],  // normalized canonical rows used by the analysis engine
+  fileNames: [],
+  analysis: null,       // { stats, insights, recommendations, triggers, execSummary }
+  previewPage: 1,
+  previewPageSize: 25,
+  previewFilter: "",
+  charts: {}
+};
+
+var LOCATIONS = ["New York, NY","Los Angeles, CA","Chicago, IL","Houston, TX","Phoenix, AZ",
+  "Philadelphia, PA","San Antonio, TX","San Diego, CA","Dallas, TX","Austin, TX",
+  "Miami, FL","Seattle, WA","Denver, CO","Boston, MA","Atlanta, GA"];
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function pct(x){ return isFinite(x) ? (x*100).toFixed(1)+"%" : "0.0%"; }
+function money(x){ return isFinite(x) ? "$"+Number(x).toLocaleString(undefined,{maximumFractionDigits:0}) : "$0"; }
+function clip(v,lo,hi){ return Math.min(Math.max(v,lo),hi); }
+function randInt(a,b){ return Math.floor(a + Math.random()*(b-a+1)); }
+function round2(v){ return Math.round(v*100)/100; }
+
+function showToast(msg, type){
+  var host = $("#toastHost");
+  var el = document.createElement("div");
+  el.className = "toast" + (type ? " " + type : "");
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 5200);
+}
+
+function weightedChoice(items, weights){
+  var total = 0;
+  for (var i=0;i<weights.length;i++) total += weights[i];
+  var r = Math.random()*total;
+  for (var j=0;j<items.length;j++){
+    if (r < weights[j]) return items[j];
+    r -= weights[j];
+  }
+  return items[items.length-1];
+}
+
+function randGamma2(scale){
+  var u1 = Math.random() || 1e-9, u2 = Math.random() || 1e-9;
+  return -scale*(Math.log(u1)+Math.log(u2));
+}
+
+function randNormal(mean, std){
+  var u = Math.random() || 1e-9, v = Math.random() || 1e-9;
+  var z = Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+  return mean + std*z;
+}
+
+function quantile(sortedArr, q){
+  if (!sortedArr.length) return 0;
+  var idx = Math.round(q*(sortedArr.length-1));
+  return sortedArr[clip(idx,0,sortedArr.length-1)];
+}
+
+function toNumber(v){
+  if (v === null || v === undefined || v === "") return NaN;
+  if (typeof v === "number") return v;
+  var s = String(v).replace(/[$,%\s]/g,"");
+  var n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+
+function toBoolFraud(v){
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return v !== 0;
+  if (typeof v === "boolean") return v;
+  var s = String(v).trim().toLowerCase();
+  if (["1","yes","y","true","fraud","fraudulent"].indexOf(s) !== -1) return true;
+  if (["0","no","n","false","not fraud","legit","legitimate","non-fraud"].indexOf(s) !== -1) return false;
+  return null;
+}
+
+function toDate(v){
+  if (!v) return null;
+  var d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/* =========================================================
+   SAMPLE DATA GENERATOR (500 rows, mirrors the fraud schema)
+   ========================================================= */
+function generateSampleData(n){
+  n = n || 500;
+  var transactionTypes = ["ATM Withdrawal","POS Purchase","Online Transfer","Wire Transfer","Bill Payment","Mobile Deposit"];
+  var typeWeights = [0.18,0.30,0.20,0.07,0.15,0.10];
+  var accountTypes = ["Savings","Checking","Credit Card","Loan"];
+  var accountWeights = [0.32,0.38,0.24,0.06];
+  var merchantCats = ["Grocery","Electronics","Travel","Utilities","Entertainment","Restaurants","Healthcare","Online Retail","Fuel","Jewelry"];
+  var merchantWeights = [0.16,0.10,0.06,0.12,0.09,0.14,0.08,0.15,0.07,0.03];
+  var channels = ["Mobile App","Web Banking","Branch","ATM","POS Terminal"];
+  var channelWeights = [0.32,0.20,0.10,0.18,0.20];
+  var devices = ["Android","iOS","Windows Desktop","macOS Desktop","POS Terminal","Unknown Device"];
+  var deviceWeights = [0.28,0.24,0.16,0.10,0.16,0.06];
+
+  var now = new Date();
+  var startMs = now.getTime() - 365*24*3600*1000;
+  var rows = [];
+  var riskScores = [];
+
+  for (var i=0;i<n;i++){
+    var dateMs = startMs + Math.random()*(now.getTime()-startMs);
+    var date = new Date(dateMs);
+    var hour = randInt(0,23);
+    var amount = round2(clip(randGamma2(180)+5, 5, 15000));
+    var type = weightedChoice(transactionTypes, typeWeights);
+    var accountType = weightedChoice(accountTypes, accountWeights);
+    var merchant = weightedChoice(merchantCats, merchantWeights);
+    var channel = weightedChoice(channels, channelWeights);
+    var device = weightedChoice(devices, deviceWeights);
+    var age = randInt(18,79);
+    var location = LOCATIONS[randInt(0,LOCATIONS.length-1)];
+    var ipRisk = round2(clip(randNormal(30,20),0,100));
+
+    var risk = (ipRisk/100)*40;
+    risk += (hour <= 5) ? 15 : 0;
+    risk += (channel === "Web Banking" || channel === "Mobile App") ? 8 : 0;
+    risk += (device === "Unknown Device") ? 20 : 0;
+    risk += (amount > 5000) ? 15 : (amount > 2000 ? 7 : 0);
+    risk += (type === "Wire Transfer" || type === "Online Transfer") ? 10 : 0;
+    risk += randNormal(0,8);
+    risk = clip(risk,0,100);
+    riskScores.push(risk);
+
+    rows.push({
+      Transaction_ID: "TXN" + (100000+i),
+      Customer_ID: "CUST" + randInt(10000,19999),
+      Transaction_Date: date.toISOString().slice(0,10),
+      Transaction_Hour: hour,
+      Transaction_Amount: amount,
+      Transaction_Type: type,
+      Account_Type: accountType,
+      Merchant_Category: merchant,
+      Channel: channel,
+      Device_Type: device,
+      Customer_Age: age,
+      Customer_Location: location,
+      IP_Risk_Score: ipRisk,
+      _riskScore: risk
+    });
+  }
+
+  var sorted = riskScores.slice().sort(function(a,b){ return a-b; });
+  var lowCut = quantile(sorted, 0.65);
+  var highCut = quantile(sorted, 0.90);
+
+  rows.forEach(function(r){
+    var rs = r._riskScore;
+    var level = rs <= lowCut ? "Low" : (rs <= highCut ? "Medium" : "High");
+    r.Risk_Level = level;
+    var prob = 1/(1+Math.exp(-((rs-62)/8)));
+    r.Is_Fraud = (Math.random() < prob) ? 1 : 0;
+    delete r._riskScore;
+  });
+
+  return rows;
+}
+
+/* =========================================================
+   SCHEMA DETECTION & NORMALIZATION
+   ========================================================= */
+var CANONICAL_RULES = {
+  id: function(h){ return /^(transaction[_ ]?id|txn[_ ]?id|id)$/i.test(h); },
+  customerId: function(h){ return /cust(omer)?|client/i.test(h) && /id|no\.?$|number/i.test(h); },
+  date: function(h){ return /date/i.test(h); },
+  hour: function(h){ return /hour/i.test(h); },
+  amount: function(h){ return /amount|amt/i.test(h) && !/limit/i.test(h); },
+  transactionType: function(h){ return /transaction[_ ]?type|txn[_ ]?type/i.test(h) || (/type/i.test(h) && !/account/i.test(h) && !/device/i.test(h)); },
+  accountType: function(h){ return /account/i.test(h) && /type/i.test(h); },
+  merchantCategory: function(h){ return /merchant/i.test(h); },
+  channel: function(h){ return /channel/i.test(h); },
+  deviceType: function(h){ return /device/i.test(h); },
+  age: function(h){ return /age/i.test(h); },
+  location: function(h){ return /location|city|state|region/i.test(h); },
+  ipRisk: function(h){ return /ip.*risk|risk.*score/i.test(h); },
+  riskLevel: function(h){ return /risk.*level/i.test(h); },
+  isFraud: function(h){ return /fraud/i.test(h); }
+};
+var FIELD_ORDER = ["id","customerId","date","hour","amount","transactionType","accountType","merchantCategory","channel","deviceType","age","location","ipRisk","riskLevel","isFraud"];
+
+function detectSchemaMapping(headers){
+  var map = {};
+  FIELD_ORDER.forEach(function(field){
+    var found = null;
+    for (var i=0;i<headers.length;i++){
+      if (CANONICAL_RULES[field](headers[i])){ found = headers[i]; break; }
+    }
+    map[field] = found;
+  });
+  return map;
+}
+
+function normalizeRow(row, map, sourceName){
+  var rec = {};
+  rec._id = map.id ? row[map.id] : null;
+  rec._customerId = map.customerId ? row[map.customerId] : null;
+  rec._date = map.date ? toDate(row[map.date]) : null;
+  var h = map.hour ? toNumber(row[map.hour]) : NaN;
+  rec._hour = isFinite(h) ? Math.round(h) : (rec._date ? rec._date.getHours() : null);
+  rec._amount = map.amount ? toNumber(row[map.amount]) : NaN;
+  rec._transactionType = map.transactionType ? String(row[map.transactionType]||"").trim() || "Unknown" : "Unknown";
+  rec._accountType = map.accountType ? String(row[map.accountType]||"").trim() || "Unknown" : "Unknown";
+  rec._merchantCategory = map.merchantCategory ? String(row[map.merchantCategory]||"").trim() || "Unknown" : "Unknown";
+  rec._channel = map.channel ? String(row[map.channel]||"").trim() || "Unknown" : "Unknown";
+  rec._deviceType = map.deviceType ? String(row[map.deviceType]||"").trim() || "Unknown" : "Unknown";
+  rec._age = map.age ? toNumber(row[map.age]) : NaN;
+  rec._location = map.location ? String(row[map.location]||"").trim() || "Unknown" : "Unknown";
+  rec._ipRisk = map.ipRisk ? toNumber(row[map.ipRisk]) : NaN;
+  rec._riskLevel = map.riskLevel ? String(row[map.riskLevel]||"").trim() || "Unknown" : null;
+  rec._isFraud = map.isFraud ? toBoolFraud(row[map.isFraud]) : null;
+  rec._source = sourceName;
+  return rec;
+}
+
+/* =========================================================
+   FILE PARSING
+   ========================================================= */
+function parseCSVFile(file){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onerror = function(){ reject(new Error("Could not read file: " + file.name)); };
+    reader.onload = function(e){
+      try{
+        var res = Papa.parse(e.target.result, { header:true, skipEmptyLines:true, dynamicTyping:true });
+        if (!res.data || !res.data.length) throw new Error("No rows found in " + file.name);
+        resolve(res.data);
+      }catch(err){ reject(err); }
+    };
+    reader.readAsText(file);
+  });
+}
+
+function parseExcelFile(file){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onerror = function(){ reject(new Error("Could not read file: " + file.name)); };
+    reader.onload = function(e){
+      try{
+        var data = new Uint8Array(e.target.result);
+        var wb = XLSX.read(data, { type:"array" });
+        var firstSheet = wb.SheetNames[0];
+        if (!firstSheet) throw new Error("No sheets found in " + file.name);
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval:"" });
+        if (!rows.length) throw new Error("No rows found in " + file.name);
+        resolve(rows);
+      }catch(err){ reject(err); }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function readFile(file){
+  var ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "csv") return parseCSVFile(file);
+  if (ext === "xlsx" || ext === "xls") return parseExcelFile(file);
+  return Promise.reject(new Error("Unsupported file type: " + file.name + " (only .csv, .xlsx, .xls are supported)"));
+}
+
+/* =========================================================
+   INGEST — turns raw file rows or sample rows into
+   previewRecords + analysisRecords, appended or replacing
+   ========================================================= */
+function ingestDataset(rawRows, sourceName, append){
+  if (!rawRows.length) return { columns: [] };
+  var headers = Object.keys(rawRows[0]);
+  var map = detectSchemaMapping(headers);
+
+  var newAnalysis = rawRows.map(function(r){ return normalizeRow(r, map, sourceName); });
+  var newPreview = rawRows.map(function(r){
+    var copy = {};
+    headers.forEach(function(h){ copy[h] = r[h]; });
+    copy["Source File"] = sourceName;
+    return copy;
+  });
+
+  if (append && state.analysisRecords.length){
+    state.analysisRecords = state.analysisRecords.concat(newAnalysis);
+    state.previewRecords = state.previewRecords.concat(newPreview);
+    if (state.fileNames.indexOf(sourceName) === -1) state.fileNames.push(sourceName);
+  } else {
+    state.analysisRecords = newAnalysis;
+    state.previewRecords = newPreview;
+    state.fileNames = [sourceName];
+  }
+  return { columns: headers, hasFraudSchema: !!(map.isFraud || map.riskLevel) };
+}
+
+/* =========================================================
+   ANALYSIS ENGINE
+   ========================================================= */
+function groupWithRate(records, keyFn){
+  var map = {};
+  records.forEach(function(r){
+    var k = keyFn(r);
+    if (k === null || k === undefined || k === "") k = "Unknown";
+    k = String(k);
+    if (!map[k]) map[k] = { count:0, fraud:0, amountSum:0 };
+    map[k].count++;
+    if (r._isFraud === true) map[k].fraud++;
+    if (isFinite(r._amount)) map[k].amountSum += r._amount;
+  });
+  Object.keys(map).forEach(function(k){
+    var v = map[k];
+    v.rate = v.count ? v.fraud/v.count : 0;
+    v.avgAmount = v.count ? v.amountSum/v.count : 0;
+  });
+  return map;
+}
+
+function topEntries(groupObj, minCount, limit){
+  return Object.entries(groupObj)
+    .filter(function(e){ return e[0] !== "Unknown" && e[1].count >= (minCount||1); })
+    .sort(function(a,b){ return b[1].rate - a[1].rate; })
+    .slice(0, limit || 999);
+}
+
+function runAnalysis(records){
+  var total = records.length;
+  var withFraudFlag = records.filter(function(r){ return r._isFraud !== null; });
+  var hasFraudSchema = withFraudFlag.length > 0;
+  var fraudRecords = records.filter(function(r){ return r._isFraud === true; });
+  var totalFraud = fraudRecords.length;
+  var fraudRate = total ? totalFraud/total : 0;
+
+  var amounts = records.map(function(r){ return r._amount; }).filter(isFinite);
+  var totalAmount = amounts.reduce(function(a,b){ return a+b; }, 0);
+  var avgAmount = amounts.length ? totalAmount/amounts.length : 0;
+
+  var fraudAmounts = fraudRecords.map(function(r){ return r._amount; }).filter(isFinite);
+  var avgFraudAmount = fraudAmounts.length ? fraudAmounts.reduce(function(a,b){ return a+b; },0)/fraudAmounts.length : 0;
+  var legitAmounts = records.filter(function(r){ return r._isFraud===false; }).map(function(r){ return r._amount; }).filter(isFinite);
+  var avgLegitAmount = legitAmounts.length ? legitAmounts.reduce(function(a,b){ return a+b; },0)/legitAmounts.length : 0;
+
+  var ipRisks = records.map(function(r){ return r._ipRisk; }).filter(isFinite);
+  var avgIpRisk = ipRisks.length ? ipRisks.reduce(function(a,b){ return a+b; },0)/ipRisks.length : 0;
+
+  var customers = {};
+  records.forEach(function(r){ if (r._customerId) customers[r._customerId] = true; });
+  var uniqueCustomers = Object.keys(customers).length;
+
+  var riskCounts = { Low:0, Medium:0, High:0, Unknown:0 };
+  records.forEach(function(r){
+    var lvl = r._riskLevel || "Unknown";
+    if (riskCounts[lvl] === undefined) riskCounts[lvl] = 0;
+    riskCounts[lvl]++;
+  });
+
+  var byChannel = groupWithRate(records, function(r){ return r._channel; });
+  var byType = groupWithRate(records, function(r){ return r._transactionType; });
+  var byAccountType = groupWithRate(records, function(r){ return r._accountType; });
+  var byDevice = groupWithRate(records, function(r){ return r._deviceType; });
+  var byMerchant = groupWithRate(records, function(r){ return r._merchantCategory; });
+  var byLocation = groupWithRate(records, function(r){ return r._location; });
+  var byHour = groupWithRate(records, function(r){ return (r._hour!==null && r._hour!==undefined) ? String(r._hour) : null; });
+  var byMonth = groupWithRate(records, function(r){
+    if (!r._date) return null;
+    return r._date.getFullYear() + "-" + String(r._date.getMonth()+1).padStart(2,"0");
+  });
+
+  var highValueCount = records.filter(function(r){ return isFinite(r._amount) && r._amount > 5000; }).length;
+  var highIpCount = records.filter(function(r){ return isFinite(r._ipRisk) && r._ipRisk >= 80; }).length;
+
+  var custFraudCounts = {};
+  records.forEach(function(r){ if (r._isFraud===true && r._customerId){ custFraudCounts[r._customerId] = (custFraudCounts[r._customerId]||0)+1; } });
+  var repeatOffenders = Object.values(custFraudCounts).filter(function(c){ return c>1; }).length;
+
+  var offHours = ["0","1","2","3","4","5"];
+  var offCount=0, offFraud=0, restCount=0, restFraud=0;
+  Object.keys(byHour).forEach(function(h){
+    var v = byHour[h];
+    if (h === "Unknown") return;
+    if (offHours.indexOf(h) !== -1){ offCount+=v.count; offFraud+=v.fraud; }
+    else { restCount+=v.count; restFraud+=v.fraud; }
+  });
+  var offRate = offCount ? offFraud/offCount : 0;
+  var restRate = restCount ? restFraud/restCount : 0;
+  var offShareOfFraud = totalFraud ? offFraud/totalFraud : 0;
+
+  var stats = {
+    total: total, totalFraud: totalFraud, fraudRate: fraudRate, hasFraudSchema: hasFraudSchema,
+    totalAmount: totalAmount, avgAmount: avgAmount, avgFraudAmount: avgFraudAmount, avgLegitAmount: avgLegitAmount,
+    avgIpRisk: avgIpRisk, uniqueCustomers: uniqueCustomers, riskCounts: riskCounts,
+    byChannel: byChannel, byType: byType, byAccountType: byAccountType, byDevice: byDevice,
+    byMerchant: byMerchant, byLocation: byLocation, byHour: byHour, byMonth: byMonth,
+    highValueCount: highValueCount, highIpCount: highIpCount, repeatOffenders: repeatOffenders,
+    offRate: offRate, restRate: restRate, offShareOfFraud: offShareOfFraud,
+    fileCount: state.fileNames.length
+  };
+
+  var insights = generateInsights(stats);
+  var triggers = generateTriggers(stats);
+  var recommendations = generateRecommendations(triggers);
+  var execSummary = generateExecSummary(stats, triggers);
+
+  return { stats: stats, insights: insights, triggers: triggers, recommendations: recommendations, execSummary: execSummary };
+}
+
+function generateInsights(s){
+  var out = [];
+  if (!s.hasFraudSchema){
+    out.push("No fraud-indicator column (e.g. Is_Fraud, Fraud_Flag, Risk_Level) was detected in the uploaded data. Showing general profiling only — upload data with fraud-related fields, or load the sample dataset, for full risk insights.");
+    out.push("Dataset contains " + s.total + " rows from " + s.fileCount + " source file(s). Average transaction amount is " + money(s.avgAmount) + ".");
+    return out;
+  }
+  if (s.total === 0){
+    out.push("No records available yet.");
+    return out;
+  }
+
+  var chTop = topEntries(s.byChannel, 5, 1)[0];
+  if (chTop && s.fraudRate>0 && chTop[1].rate > s.fraudRate*1.3){
+    out.push(chTop[0] + " transactions show a fraud rate of " + pct(chTop[1].rate) + ", " + (chTop[1].rate/s.fraudRate).toFixed(1) + "x higher than the overall average of " + pct(s.fraudRate) + ".");
+  }
+  var tyTop = topEntries(s.byType, 5, 1)[0];
+  if (tyTop && s.fraudRate>0 && tyTop[1].rate > s.fraudRate*1.3){
+    out.push(tyTop[0] + " is the riskiest transaction type, with a fraud rate of " + pct(tyTop[1].rate) + " versus the portfolio average of " + pct(s.fraudRate) + ".");
+  }
+  var devTop = s.byDevice["Unknown Device"];
+  if (devTop && devTop.count>=3 && s.fraudRate>0 && devTop.rate > s.fraudRate*1.3){
+    out.push("Unrecognized/Unknown devices carry a fraud rate of " + pct(devTop.rate) + ", compared to " + pct(s.fraudRate) + " overall, suggesting device fingerprinting gaps.");
+  }
+  if (s.offCount !== undefined) {} // no-op guard
+  if (s.offRate > s.restRate*1.2 && s.offShareOfFraud>0){
+    out.push("Transactions between 12AM–5AM show a fraud rate of " + pct(s.offRate) + " versus " + pct(s.restRate) + " during other hours, and account for " + pct(s.offShareOfFraud) + " of all fraud cases despite being a smaller share of volume.");
+  }
+  var locTop = topEntries(s.byLocation, 5, 1)[0];
+  if (locTop){
+    out.push(locTop[0] + " has the highest fraud concentration among locations with sufficient volume, at a fraud rate of " + pct(locTop[1].rate) + " (" + locTop[1].fraud + " fraud cases).");
+  }
+  if (s.avgFraudAmount>0 && s.avgLegitAmount>0){
+    var diff = ((s.avgFraudAmount - s.avgLegitAmount)/s.avgLegitAmount)*100;
+    out.push("Average fraudulent transaction amount (" + money(s.avgFraudAmount) + ") is " + Math.abs(diff).toFixed(0) + "% " + (diff>=0?"higher":"lower") + " than the average legitimate transaction amount (" + money(s.avgLegitAmount) + ").");
+  }
+  if (s.repeatOffenders>0){
+    out.push(s.repeatOffenders + " customer(s) have more than one flagged fraudulent transaction, indicating potential repeat-offender or compromised-account patterns.");
+  }
+  if (!out.length){
+    out.push("No strong risk concentration patterns were detected — fraud indicators appear evenly distributed across channels, types, and time of day in the current dataset.");
+  }
+  return out;
+}
+
+function generateTriggers(s){
+  var t = [];
+  function mk(name, desc, value, status, threshold){ return { name:name, desc:desc, value:value, status:status, threshold:threshold }; }
+
+  if (!s.hasFraudSchema){
+    t.push(mk("Fraud Schema Detection", "Whether fraud-indicator fields were found in the uploaded data", "Not detected", "warning", "Upload data with a fraud/risk column, or load sample data"));
+    return t;
+  }
+
+  t.push(mk("Overall Fraud Rate Threshold", "Fraud rate across all transactions", pct(s.fraudRate),
+    s.fraudRate>0.05 ? "critical" : (s.fraudRate>0.02 ? "warning" : "normal"),
+    "Warning >2%, Critical >5%"));
+
+  var dev = s.byDevice["Unknown Device"];
+  if (dev && dev.count>=3){
+    var ratio = s.fraudRate>0 ? dev.rate/s.fraudRate : 0;
+    t.push(mk("Unrecognized Device Activity", "Fraud concentration on unrecognized/unknown devices", pct(dev.rate),
+      ratio>=3 ? "critical" : (ratio>=1.5 ? "warning" : "normal"),
+      "Warning ≥1.5x overall rate, Critical ≥3x"));
+  }
+
+  t.push(mk("Off-Hours Transaction Concentration", "Share of total fraud occurring between 12AM–5AM", pct(s.offShareOfFraud),
+    s.offShareOfFraud>0.45 ? "critical" : (s.offShareOfFraud>0.30 ? "warning" : "normal"),
+    "Warning >30% of fraud, Critical >45%"));
+
+  t.push(mk("High-Value Transaction Volume", "Transactions exceeding $5,000", String(s.highValueCount),
+    s.highValueCount>=15 ? "critical" : (s.highValueCount>=3 ? "warning" : "normal"),
+    "Warning ≥3, Critical ≥15"));
+
+  var highIpShare = s.total ? s.highIpCount/s.total : 0;
+  t.push(mk("Elevated IP Risk Score Volume", "Share of transactions with IP risk score ≥80", pct(highIpShare),
+    highIpShare>0.10 ? "critical" : (highIpShare>0.05 ? "warning" : "normal"),
+    "Warning >5%, Critical >10%"));
+
+  t.push(mk("Repeat Fraud Customer Pattern", "Customers with more than one flagged fraudulent transaction", String(s.repeatOffenders),
+    s.repeatOffenders>=3 ? "critical" : (s.repeatOffenders>=1 ? "warning" : "normal"),
+    "Warning ≥1, Critical ≥3"));
+
+  return t;
+}
+
+var RECO_TEXT = {
+  "Overall Fraud Rate Threshold": "Escalate to the fraud operations team and initiate a targeted review of flagged transactions; consider tightening auto-decline thresholds for high-risk scores.",
+  "Unrecognized Device Activity": "Enforce mandatory device fingerprinting/registration and require step-up authentication (OTP/biometric) for transactions from unrecognized devices.",
+  "Off-Hours Transaction Concentration": "Introduce enhanced real-time monitoring and manual review queues for transactions initiated between 12AM–5AM.",
+  "High-Value Transaction Volume": "Apply mandatory secondary verification (call-back or biometric confirmation) for transactions exceeding $5,000.",
+  "Elevated IP Risk Score Volume": "Integrate IP reputation scoring into the real-time decision engine and auto-flag sessions with risk scores ≥80 for additional verification.",
+  "Repeat Fraud Customer Pattern": "Place accounts with multiple confirmed fraud incidents under enhanced due diligence and temporary transaction limits pending investigation.",
+  "Fraud Schema Detection": "Ensure uploaded exports include a fraud outcome field (e.g. Is_Fraud, Fraud_Flag) so the engine can generate full risk analytics instead of generic profiling."
+};
+
+function generateRecommendations(triggers){
+  var out = [];
+  triggers.forEach(function(t){
+    if (t.status === "critical" || t.status === "warning"){
+      out.push({ title: t.name, priority: t.status, text: RECO_TEXT[t.name] || "Review this metric with the risk team." });
+    }
+  });
+  out.push({ title:"Model Governance", priority:"info", text:"Maintain quarterly recalibration of fraud scoring thresholds using the latest labeled transaction data." });
+  out.push({ title:"Awareness &amp; Training", priority:"info", text:"Provide ongoing fraud-awareness training to frontline staff and customers, focused on the highest-risk channels identified above." });
+  return out;
+}
+
+function generateExecSummary(s, triggers){
+  if (!s.hasFraudSchema){
+    return "Executive Summary: The combined dataset contains <strong>" + s.total + "</strong> records from " + s.fileCount + " source file(s), but no fraud-indicator field was detected. General profiling shows an average transaction amount of <strong>" + money(s.avgAmount) + "</strong>. Load the sample dataset or upload data containing a fraud/risk field to unlock full risk analytics.";
+  }
+  var critCount = triggers.filter(function(t){ return t.status==="critical"; }).length;
+  var chTop = topEntries(s.byChannel, 5, 1)[0];
+  var locTop = topEntries(s.byLocation, 5, 1)[0];
+  var txt = "Executive Summary: Analysis of <strong>" + s.total + "</strong> transactions across " + s.fileCount + " data source(s) identified <strong>" + s.totalFraud + "</strong> fraud cases (" + pct(s.fraudRate) + " fraud rate) totaling " + money(s.totalAmount * s.fraudRate) + " in estimated fraud exposure. ";
+  txt += s.riskCounts.High + " transactions are classified as High risk. ";
+  if (chTop) txt += "The highest fraud concentration by channel is <strong>" + chTop[0] + "</strong> (" + pct(chTop[1].rate) + "). ";
+  if (locTop) txt += "<strong>" + locTop[0] + "</strong> is the highest-risk location by fraud rate. ";
+  txt += critCount>0 ? ("Immediate attention is recommended for <strong>" + critCount + "</strong> critical trigger(s)" + " identified in the Triggers panel.") : "No critical triggers are currently active; risk posture is within acceptable thresholds.";
+  return txt;
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+function setChart(id, config){
+  var canvas = document.getElementById(id);
+  if (!canvas) return;
+  if (state.charts[id]) state.charts[id].destroy();
+  state.charts[id] = new Chart(canvas.getContext("2d"), config);
+}
+
+var COLORS = { primary:"#0f4c81", accent:"#2e86de", danger:"#c0392b", warning:"#b9770e", success:"#1e8449", muted:"#9aa5b1",
+  palette:["#0f4c81","#2e86de","#1e8449","#b9770e","#c0392b","#6c5ce7","#00b894","#e17055","#0984e3","#636e72"] };
+
+function renderKPIs(stats){
+  var grid = $("#kpiGrid");
+  if (!stats.hasFraudSchema){
+    grid.innerHTML =
+      kpiCard("📄","Total Rows", stats.total.toLocaleString(), "From "+stats.fileCount+" file(s)", "") +
+      kpiCard("💰","Avg. Amount", money(stats.avgAmount), "Across detected numeric field", "") +
+      kpiCard("🗂️","Source Files", String(stats.fileCount), "", "") +
+      kpiCard("⚠️","Fraud Schema", "Not Found", "Load sample data for full analysis", "warning");
+    return;
+  }
+  grid.innerHTML =
+    kpiCard("💳","Total Transactions", stats.total.toLocaleString(), "Combined from "+stats.fileCount+" source(s)", "") +
+    kpiCard("🚨","Fraud Cases", stats.totalFraud.toLocaleString(), pct(stats.fraudRate)+" of total volume", "danger") +
+    kpiCard("📉","Fraud Rate", pct(stats.fraudRate), stats.fraudRate>0.05?"Above critical threshold":stats.fraudRate>0.02?"Above warning threshold":"Within normal range", stats.fraudRate>0.05?"danger":stats.fraudRate>0.02?"warning":"success") +
+    kpiCard("💰","Total Volume", money(stats.totalAmount), "Avg "+money(stats.avgAmount)+" / txn", "") +
+    kpiCard("🧑‍🤝‍🧑","Active Customers", stats.uniqueCustomers.toLocaleString(), "Unique customer IDs", "") +
+    kpiCard("🛑","High Risk Txns", stats.riskCounts.High.toLocaleString(), pct(stats.total?stats.riskCounts.High/stats.total:0)+" of volume", "warning") +
+    kpiCard("🌐","Avg IP Risk Score", stats.avgIpRisk.toFixed(1), "Scale 0–100", "") +
+    kpiCard("💎","High-Value Txns", stats.highValueCount.toLocaleString(), "Amount > $5,000", "");
+}
+function kpiCard(icon,label,value,sub,cls){
+  return '<div class="card kpi-card '+(cls||"")+'"><div class="kpi-icon">'+icon+'</div><div class="kpi-label">'+label+'</div>'+
+    '<div class="kpi-value">'+value+'</div><div class="kpi-sub">'+(sub||"")+'</div></div>';
+}
+
+function renderCharts(stats){
+  if (!stats.hasFraudSchema){
+    ["chartFraudDonut","chartRiskLevel","chartChannelFraud","chartTypeFraud","chartTrend","chartHourFraud","chartAccountAmount","chartLocationFraud"].forEach(function(id){
+      if (state.charts[id]) { state.charts[id].destroy(); delete state.charts[id]; }
+    });
+    return;
+  }
+
+  setChart("chartFraudDonut", { type:"doughnut", data:{ labels:["Legitimate","Fraud"], datasets:[{ data:[stats.total-stats.totalFraud, stats.totalFraud], backgroundColor:[COLORS.success, COLORS.danger] }] }, options:{ responsive:true, plugins:{legend:{position:"bottom"}} } });
+
+  setChart("chartRiskLevel", { type:"pie", data:{ labels:["Low","Medium","High"], datasets:[{ data:[stats.riskCounts.Low||0, stats.riskCounts.Medium||0, stats.riskCounts.High||0], backgroundColor:[COLORS.success, COLORS.warning, COLORS.danger] }] }, options:{ responsive:true, plugins:{legend:{position:"bottom"}} } });
+
+  var chEntries = Object.entries(stats.byChannel).filter(function(e){return e[0]!=="Unknown";}).sort(function(a,b){return b[1].rate-a[1].rate;});
+  setChart("chartChannelFraud", barConfig(chEntries.map(function(e){return e[0];}), chEntries.map(function(e){return (e[1].rate*100).toFixed(1);}), "Fraud Rate (%)", COLORS.primary));
+
+  var tyEntries = Object.entries(stats.byType).filter(function(e){return e[0]!=="Unknown";}).sort(function(a,b){return b[1].rate-a[1].rate;});
+  setChart("chartTypeFraud", barConfig(tyEntries.map(function(e){return e[0];}), tyEntries.map(function(e){return (e[1].rate*100).toFixed(1);}), "Fraud Rate (%)", COLORS.accent));
+
+  var monthEntries = Object.entries(stats.byMonth).filter(function(e){return e[0]!=="Unknown";}).sort(function(a,b){return a[0]<b[0]?-1:1;});
+  setChart("chartTrend", { type:"line", data:{ labels: monthEntries.map(function(e){return e[0];}), datasets:[
+      { label:"Volume", data: monthEntries.map(function(e){return e[1].count;}), borderColor:COLORS.primary, backgroundColor:"rgba(15,76,129,.12)", tension:.3, fill:true },
+      { label:"Fraud Cases", data: monthEntries.map(function(e){return e[1].fraud;}), borderColor:COLORS.danger, backgroundColor:"rgba(192,57,43,.12)", tension:.3, fill:true }
+    ] }, options:{ responsive:true, plugins:{legend:{position:"bottom"}}, scales:{y:{beginAtZero:true}} } });
+
+  var hourEntries = [];
+  for (var h=0; h<24; h++){ var v = stats.byHour[String(h)] || {count:0,fraud:0,rate:0}; hourEntries.push([String(h), v]); }
+  setChart("chartHourFraud", barConfig(hourEntries.map(function(e){return e[0]+":00";}), hourEntries.map(function(e){return (e[1].rate*100).toFixed(1);}), "Fraud Rate (%)", COLORS.warning));
+
+  var acctEntries = Object.entries(stats.byAccountType).filter(function(e){return e[0]!=="Unknown";});
+  setChart("chartAccountAmount", barConfig(acctEntries.map(function(e){return e[0];}), acctEntries.map(function(e){return e[1].avgAmount.toFixed(0);}), "Avg Amount ($)", COLORS.success));
+
+  var locEntries = Object.entries(stats.byLocation).filter(function(e){return e[0]!=="Unknown";}).sort(function(a,b){return b[1].fraud-a[1].fraud;}).slice(0,8);
+  setChart("chartLocationFraud", { type:"bar", data:{ labels: locEntries.map(function(e){return e[0];}), datasets:[{ label:"Fraud Cases", data: locEntries.map(function(e){return e[1].fraud;}), backgroundColor: COLORS.danger }] },
+    options:{ indexAxis:"y", responsive:true, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}} } });
+}
+
+function barConfig(labels, data, label, color){
+  return { type:"bar", data:{ labels:labels, datasets:[{ label:label, data:data, backgroundColor:color }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} } };
+}
+
+function renderExecSummary(analysis){ $("#execSummary").innerHTML = analysis.execSummary; }
+
+function renderInsights(analysis){
+  $("#insightList").innerHTML = analysis.insights.map(function(i){ return "<li>"+i+"</li>"; }).join("");
+}
+
+function renderRecommendations(analysis){
+  $("#recoGrid").innerHTML = analysis.recommendations.map(function(r){
+    return '<div class="reco-card"><span class="badge '+r.priority+'">'+r.priority+'</span><h5>'+r.title+'</h5><p>'+r.text+'</p></div>';
+  }).join("");
+}
+
+function renderTriggers(analysis){
+  $("#triggerList").innerHTML = analysis.triggers.map(function(t){
+    return '<div class="trigger-card '+t.status+'"><div class="trigger-info"><h5>'+t.name+'</h5><p>'+t.desc+'</p></div>'+
+      '<div class="trigger-metric"><div class="val">'+t.value+'</div><div class="thr">'+t.threshold+'</div></div>'+
+      '<span class="badge '+t.status+'">'+t.status+'</span></div>';
+  }).join("");
+}
+
+var WORKFLOW_STEPS = [
+  { title:"Data Upload", desc:"CSV / Excel / Sample" },
+  { title:"Validation", desc:"Schema &amp; type checks" },
+  { title:"Normalization", desc:"Combine &amp; map fields" },
+  { title:"Analysis Engine", desc:"KPIs &amp; aggregations" },
+  { title:"Insight &amp; Trigger Gen", desc:"Pattern detection" },
+  { title:"Recommendations", desc:"Rule-based actions" },
+  { title:"Dashboard Render", desc:"Charts &amp; KPI cards" },
+  { title:"AI Chatbot", desc:"Query the analysis" }
+];
+function renderWorkflow(){
+  var html = "";
+  WORKFLOW_STEPS.forEach(function(s, i){
+    html += '<div class="workflow-step"><div class="num">'+(i+1)+'</div><div class="title">'+s.title+'</div><div class="desc">'+s.desc+'</div></div>';
+    if (i < WORKFLOW_STEPS.length-1) html += '<div class="workflow-arrow">→</div>';
+  });
+  $("#workflowRow").innerHTML = html;
+}
+
+function renderTicker(analysis){
+  var s = analysis.stats;
+  var items;
+  if (!s.hasFraudSchema){
+    items = ["Loaded "+s.total+" rows from "+s.fileCount+" file(s) — no fraud column detected, showing generic profiling"];
+  } else {
+    items = [
+      "🚨 Fraud Rate: "+pct(s.fraudRate),
+      "💳 Total Transactions: "+s.total.toLocaleString(),
+      "🛑 High Risk Txns: "+s.riskCounts.High,
+      "💰 Total Volume: "+money(s.totalAmount),
+      "📍 Top Risk Location: "+(topEntries(s.byLocation,5,1)[0]?topEntries(s.byLocation,5,1)[0][0]:"N/A"),
+      "🧑‍🤝‍🧑 Active Customers: "+s.uniqueCustomers,
+      "⚠️ Critical Triggers: "+analysis.triggers.filter(function(t){return t.status==="critical";}).length
+    ];
+  }
+  var html = items.map(function(t){ return "<span>"+t+"</span>"; }).join("<span>•</span>");
+  $all("#insightMarquee .marquee-content").forEach(function(el){ el.innerHTML = html; });
+}
+
+/* =========================================================
+   DATA PREVIEW TABLE
+   ========================================================= */
+function renderPreview(){
+  var records = state.previewRecords;
+  var thead = $("#previewTable thead"), tbody = $("#previewTable tbody");
+  if (!records.length){
+    thead.innerHTML = "";
+    tbody.innerHTML = '<tr><td style="padding:1rem;color:var(--muted);">No data loaded.</td></tr>';
+    $("#pageInfo").textContent = "No rows";
+    return;
+  }
+  var cols = {};
+  records.forEach(function(r){ Object.keys(r).forEach(function(k){ cols[k]=true; }); });
+  var colList = Object.keys(cols);
+
+  var filter = state.previewFilter.trim().toLowerCase();
+  var filtered = !filter ? records : records.filter(function(r){
+    return colList.some(function(c){ return String(r[c]==null?"":r[c]).toLowerCase().indexOf(filter) !== -1; });
+  });
+
+  var pageSize = state.previewPageSize;
+  var totalPages = Math.max(1, Math.ceil(filtered.length/pageSize));
+  state.previewPage = clip(state.previewPage, 1, totalPages);
+  var startIdx = (state.previewPage-1)*pageSize;
+  var pageRows = filtered.slice(startIdx, startIdx+pageSize);
+
+  thead.innerHTML = "<tr>"+colList.map(function(c){ return "<th>"+c+"</th>"; }).join("")+"</tr>";
+  tbody.innerHTML = pageRows.map(function(r){
+    return "<tr>"+colList.map(function(c){ var v = r[c]; return "<td>"+(v===null||v===undefined?"":v)+"</td>"; }).join("")+"</tr>";
+  }).join("");
+
+  $("#pageInfo").textContent = "Showing "+(pageRows.length?startIdx+1:0)+"–"+(startIdx+pageRows.length)+" of "+filtered.length+" rows (page "+state.previewPage+"/"+totalPages+")";
+}
+
+/* =========================================================
+   CHATBOT
+   ========================================================= */
+var CHAT_SUGGESTIONS = [
+  "What is the fraud rate?",
+  "Which channel has the highest fraud rate?",
+  "What is the average transaction amount?",
+  "Show the top risky location",
+  "How many high risk transactions are there?",
+  "List active triggers",
+  "Give me the top recommendations",
+  "How many customers are in the data?"
+];
+
+function addChatMessage(text, who){
+  var win = $("#chatWindow");
+  var el = document.createElement("div");
+  el.className = "msg " + who;
+  var ts = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  el.innerHTML = text + '<span class="ts">'+ts+'</span>';
+  win.appendChild(el);
+  win.scrollTop = win.scrollHeight;
+}
+
+function answerQuestion(qRaw){
+  var q = qRaw.toLowerCase();
+  if (!state.analysis || !state.analysis.stats.total){
+    return "I don't have any data loaded yet. Please click \"Load Sample Data\" or upload CSV/Excel files first.";
+  }
+  var s = state.analysis.stats;
+  var a = state.analysis;
+
+  if (!s.hasFraudSchema){
+    return "The loaded dataset doesn't contain a recognizable fraud/risk column, so I can only report general stats: "+s.total+" rows, average amount "+money(s.avgAmount)+". Try loading the sample dataset for full fraud Q&amp;A.";
+  }
+
+  function topOf(group){ var t = topEntries(group,5,1)[0]; return t ? t[0]+" ("+pct(t[1].rate)+")" : "not enough data"; }
+
+  if (/fraud rate/.test(q)) return "The overall fraud rate is "+pct(s.fraudRate)+", based on "+s.totalFraud+" fraud cases out of "+s.total+" transactions.";
+  if (/(total|how many).*(transaction|record|row)/.test(q)) return "There are "+s.total.toLocaleString()+" transactions loaded from "+s.fileCount+" source file(s).";
+  if (/channel/.test(q) && /(fraud|risk|highest|top)/.test(q)) return "The channel with the highest fraud rate is "+topOf(s.byChannel)+". The overall average is "+pct(s.fraudRate)+".";
+  if (/(transaction type|type).*(fraud|risk|highest|top)/.test(q)) return "The transaction type with the highest fraud rate is "+topOf(s.byType)+".";
+  if (/device/.test(q)) return "Fraud rate on Unknown/unrecognized devices is "+(s.byDevice["Unknown Device"]?pct(s.byDevice["Unknown Device"].rate):"not available")+", versus "+pct(s.fraudRate)+" overall.";
+  if (/(average|avg|mean).*(amount|transaction)/.test(q)) return "The average transaction amount is "+money(s.avgAmount)+". The average fraudulent transaction amount is "+money(s.avgFraudAmount)+", versus "+money(s.avgLegitAmount)+" for legitimate transactions.";
+  if (/(total).*(amount|volume)/.test(q) || /sum/.test(q)) return "The total transaction volume is "+money(s.totalAmount)+".";
+  if (/location|city|region/.test(q)) return "The highest-risk location is "+topOf(s.byLocation)+".";
+  if (/high risk/.test(q)) return "There are "+s.riskCounts.High.toLocaleString()+" High risk transactions ("+pct(s.total?s.riskCounts.High/s.total:0)+" of total volume), plus "+s.riskCounts.Medium+" Medium and "+s.riskCounts.Low+" Low risk.";
+  if (/hour|time of day|off.?hours/.test(q)) return "Transactions between 12AM–5AM show a fraud rate of "+pct(s.offRate)+" versus "+pct(s.restRate)+" during the rest of the day, accounting for "+pct(s.offShareOfFraud)+" of all fraud cases.";
+  if (/customer/.test(q)) return "There are "+s.uniqueCustomers.toLocaleString()+" unique customers in the dataset, of which "+s.repeatOffenders+" have more than one flagged fraudulent transaction.";
+  if (/trigger|alert/.test(q)) {
+    var active = a.triggers.filter(function(t){ return t.status!=="normal"; });
+    if (!active.length) return "No active triggers — all monitored metrics are within normal thresholds.";
+    return "Active triggers: " + active.map(function(t){ return t.name+" ("+t.status+", "+t.value+")"; }).join("; ") + ".";
+  }
+  if (/recommend/.test(q)) return "Top recommendations: " + a.recommendations.slice(0,3).map(function(r){ return r.title+" — "+r.text; }).join(" | ");
+  if (/merchant/.test(q)) return "The merchant category with the highest fraud rate is "+topOf(s.byMerchant)+".";
+  if (/account type/.test(q)) return "Average amount by account type: " + Object.entries(s.byAccountType).filter(function(e){return e[0]!=="Unknown";}).map(function(e){ return e[0]+" "+money(e[1].avgAmount); }).join(", ") + ".";
+  if (/ip risk/.test(q)) return "The average IP risk score is "+s.avgIpRisk.toFixed(1)+" (scale 0–100). "+s.highIpCount+" transactions have an IP risk score of 80 or higher.";
+  if (/help|what can (you|i) ask|question/.test(q)) return "You can ask me about: fraud rate, riskiest channel or transaction type, average/total amount, top risky location, high risk transaction counts, off-hours risk, customers, active triggers, or recommendations.";
+
+  return "I couldn't match that to a specific metric. Try one of the suggested questions below, or ask about fraud rate, channels, locations, amounts, triggers, or recommendations.";
+}
+
+function renderChatSuggestions(){
+  $("#chatSuggestions").innerHTML = CHAT_SUGGESTIONS.map(function(q){
+    return '<button class="chip" data-q="'+q.replace(/"/g,"&quot;")+'">'+q+'</button>';
+  }).join("");
+}
+
+function handleChatSend(){
+  var input = $("#chatInput");
+  var q = input.value.trim();
+  if (!q) return;
+  addChatMessage(escapeHtml(q), "user");
+  input.value = "";
+  setTimeout(function(){
+    addChatMessage(answerQuestion(q), "bot");
+  }, 250);
+}
+function escapeHtml(s){ return s.replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+
+/* =========================================================
+   MAIN ANALYZE / RENDER PIPELINE
+   ========================================================= */
+function analyzeAndRender(){
+  try{
+    if (!state.analysisRecords.length){
+      state.analysis = null;
+      renderEmptyState();
+      return;
+    }
+    state.analysis = runAnalysis(state.analysisRecords);
+    renderKPIs(state.analysis.stats);
+    renderCharts(state.analysis.stats);
+    renderExecSummary(state.analysis);
+    renderInsights(state.analysis);
+    renderRecommendations(state.analysis);
+    renderTriggers(state.analysis);
+    renderTicker(state.analysis);
+    renderPreview();
+    updateStatusLine();
+  }catch(err){
+    console.error(err);
+    showToast("Analysis failed: " + err.message, "error");
+  }
+}
+
+function renderEmptyState(){
+  $("#kpiGrid").innerHTML = "";
+  $("#execSummary").textContent = "Load data to generate the executive summary.";
+  $("#insightList").innerHTML = "";
+  $("#recoGrid").innerHTML = "";
+  $("#triggerList").innerHTML = "";
+  ["chartFraudDonut","chartRiskLevel","chartChannelFraud","chartTypeFraud","chartTrend","chartHourFraud","chartAccountAmount","chartLocationFraud"].forEach(function(id){
+    if (state.charts[id]) { state.charts[id].destroy(); delete state.charts[id]; }
+  });
+  renderPreview();
+  updateStatusLine();
+}
+
+function updateStatusLine(){
+  var el = $("#statusLine");
+  if (!state.analysisRecords.length){
+    el.textContent = "No data loaded yet. Click \"Load Sample Data\" to see the dashboard in action, or upload your own CSV/Excel files.";
+    return;
+  }
+  el.textContent = state.analysisRecords.length.toLocaleString() + " records loaded from " + state.fileNames.length + " source(s): " + state.fileNames.join(", ") + ". Last analyzed at " + new Date().toLocaleTimeString();
+}
+
+/* =========================================================
+   EVENT WIRING
+   ========================================================= */
+document.addEventListener("DOMContentLoaded", function(){
+  renderWorkflow();
+  renderChatSuggestions();
+  addChatMessage("Hello! I'm your fraud analytics assistant. Load the sample dataset or upload files, then ask me about fraud rate, riskiest channels, locations, triggers, or recommendations.", "bot");
+  renderEmptyState();
+
+  $all("nav.tabs button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $all("nav.tabs button").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      $all(".section").forEach(function(sec){ sec.classList.remove("active"); });
+      $("#section-"+btn.dataset.tab).classList.add("active");
+      requestAnimationFrame(function(){
+        Object.keys(state.charts).forEach(function(id){ state.charts[id].resize(); });
+      });
+    });
+  });
+
+  $("#btnSample").addEventListener("click", function(){
+    try{
+      var rows = generateSampleData(500);
+      ingestDataset(rows, "Synthetic_Sample_Data.csv", false);
+      analyzeAndRender();
+      showToast("Loaded 500 rows of synthetic sample data.", "success");
+    }catch(err){
+      console.error(err);
+      showToast("Failed to generate sample data: " + err.message, "error");
+    }
+  });
+
+  $("#btnClear").addEventListener("click", function(){
+    state.previewRecords = [];
+    state.analysisRecords = [];
+    state.fileNames = [];
+    state.analysis = null;
+    state.previewPage = 1;
+    state.previewFilter = "";
+    $("#previewSearch").value = "";
+    analyzeAndRender();
+    showToast("All data cleared.", "success");
+  });
+
+  $("#btnExport").addEventListener("click", function(){
+    if (!state.analysis){ showToast("Load data before exporting a summary.", "error"); return; }
+    var a = state.analysis, s = a.stats;
+    var lines = [];
+    lines.push("BANKING FRAUD RISK DASHBOARD - EXECUTIVE SUMMARY");
+    lines.push("Generated: " + new Date().toString());
+    lines.push("");
+    lines.push(a.execSummary.replace(/<[^>]+>/g, ""));
+    lines.push("");
+    lines.push("KEY METRICS");
+    lines.push("Total Transactions: " + s.total);
+    if (s.hasFraudSchema){
+      lines.push("Fraud Cases: " + s.totalFraud + " (" + pct(s.fraudRate) + ")");
+      lines.push("Total Volume: " + money(s.totalAmount));
+      lines.push("Active Customers: " + s.uniqueCustomers);
+      lines.push("High Risk Transactions: " + s.riskCounts.High);
+      lines.push("");
+      lines.push("INSIGHTS");
+      a.insights.forEach(function(i){ lines.push("- " + i.replace(/<[^>]+>/g,"")); });
+      lines.push("");
+      lines.push("TRIGGERS");
+      a.triggers.forEach(function(t){ lines.push("- [" + t.status.toUpperCase() + "] " + t.name + ": " + t.value + " (threshold: " + t.threshold + ")"); });
+      lines.push("");
+      lines.push("RECOMMENDATIONS");
+      a.recommendations.forEach(function(r){ lines.push("- [" + r.priority.toUpperCase() + "] " + r.title + ": " + r.text.replace(/<[^>]+>/g,"")); });
+    }
+    var blob = new Blob([lines.join("\n")], { type:"text/plain" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url; link.download = "Fraud_Risk_Executive_Summary.txt";
+    document.body.appendChild(link); link.click(); link.remove();
+    URL.revokeObjectURL(url);
+    showToast("Executive summary exported.", "success");
+  });
+
+  $("#fileInput").addEventListener("change", function(e){
+    var files = Array.prototype.slice.call(e.target.files || []);
+    if (!files.length) return;
+    var append = $("#appendToggle").checked;
+    var errors = [];
+    var loaded = 0;
+
+    var promises = files.map(function(file){
+      return readFile(file).then(function(rows){
+        ingestDataset(rows, file.name, append || loaded>0);
+        loaded++;
+      }).catch(function(err){
+        errors.push(file.name + ": " + err.message);
+      });
+    });
+
+    Promise.all(promises).then(function(){
+      if (loaded>0){
+        analyzeAndRender();
+        showToast(loaded + " file(s) loaded successfully" + (errors.length? (", "+errors.length+" failed") : "") + ".", errors.length ? "error" : "success");
+      } else {
+        showToast("No files could be loaded.", "error");
+      }
+      errors.forEach(function(msg){ showToast("Error: " + msg, "error"); });
+      e.target.value = "";
+    });
+  });
+
+  $("#previewSearch").addEventListener("input", function(e){
+    state.previewFilter = e.target.value;
+    state.previewPage = 1;
+    renderPreview();
+  });
+  $("#pageSizeSelect").addEventListener("change", function(e){
+    state.previewPageSize = parseInt(e.target.value, 10);
+    state.previewPage = 1;
+    renderPreview();
+  });
+  $("#prevPage").addEventListener("click", function(){ state.previewPage = Math.max(1, state.previewPage-1); renderPreview(); });
+  $("#nextPage").addEventListener("click", function(){ state.previewPage = state.previewPage+1; renderPreview(); });
+
+  $("#chatSend").addEventListener("click", handleChatSend);
+  $("#chatInput").addEventListener("keydown", function(e){ if (e.key === "Enter") handleChatSend(); });
+  $("#chatClear").addEventListener("click", function(){ $("#chatWindow").innerHTML = ""; addChatMessage("Conversation cleared. Ask me anything about the loaded dataset.", "bot"); });
+  $("#chatSuggestions").addEventListener("click", function(e){
+    var btn = e.target.closest(".chip");
+    if (!btn) return;
+    $("#chatInput").value = btn.dataset.q;
+    handleChatSend();
+  });
+});
+})();
+</script>
+</body>
+</html>

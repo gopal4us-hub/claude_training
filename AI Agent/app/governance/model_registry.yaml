@@ -1,0 +1,25 @@
+# Model/tool registry (CLAUDE.md section 7).
+# In this build every role routes to a deterministic tool - no LLM calls are
+# made, so there is no hallucination risk in numeric or grounded outputs.
+# The "narrative" role documents where an approved LLM *could* be plugged in
+# for prose rephrasing only, gated behind an explicit API key and never used
+# for arithmetic, retrieval, or fact generation.
+roles:
+  classification_routing:
+    tool: deterministic.rule_based_router
+    temperature: 0.0
+  extraction_repair:
+    tool: deterministic.parser_fallback
+    temperature: 0.0
+  grounded_qa:
+    tool: deterministic.templated_answer_engine
+    temperature: 0.0
+  narrative_rephrasing:
+    tool: deterministic.templated_narrative
+    llm_pluggable: true
+    llm_env_var: ANTHROPIC_API_KEY
+    enabled_when_key_present: false  # disabled by default in this build
+    temperature: 0.1
+  kpi_forecast_anomaly_reconciliation:
+    tool: deterministic.finance_engine
+    llm_allowed: false

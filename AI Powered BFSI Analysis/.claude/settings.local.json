@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -c \"import pandas, numpy, pydantic, pytest, yaml; print\\('pandas',pandas.__version__\\); print\\('numpy',numpy.__version__\\); print\\('pydantic',pydantic.__version__\\); print\\('pytest',pytest.__version__\\); print\\('yaml', yaml.__version__\\)\")",
+      "Bash(python3 -c \"import pandera; print\\(pandera.__version__\\)\")",
+      "Bash(python3 -m ruff --version)",
+      "Bash(python3 -m black --version)",
+      "Bash(python3 -m mypy --version)",
+      "Bash(python3)",
+      "Bash(python3 -c \"import pydantic_settings; print\\(pydantic_settings.__version__\\)\")",
+      "Bash(python3 -m pytest tests/unit -v)",
+      "Bash(python3 -m pytest tests/integration -v)",
+      "Bash(python3 scripts/run_lab02_data_quality.py)",
+      "Bash(head -1 audit/data_quality_audit.jsonl)",
+      "Read(//tmp/**)",
+      "Bash(python3 -m pytest tests/ -v)",
+      "Bash(python3 scripts/run_lab03_fraud_risk.py)",
+      "Bash(python3 -m pytest tests/ -q)",
+      "Bash(python3 -m pytest tests/unit/test_incident_rules.py tests/unit/test_incident_analysis.py -v)",
+      "Bash(python3 -m pytest tests/integration/test_incident_ground_truth.py -v)"
+    ]
+  }
+}

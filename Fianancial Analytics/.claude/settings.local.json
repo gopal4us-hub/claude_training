@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node scripts/validate_palette.js \"#2a78d6,#eb6834,#1baf7a,#eda100,#e87ba4,#008300,#4a3aa7,#e34948\" --mode light)",
+      "Bash(python3 -)",
+      "Bash(node --check /tmp/hr_dashboard_check.js)"
+    ]
+  }
+}

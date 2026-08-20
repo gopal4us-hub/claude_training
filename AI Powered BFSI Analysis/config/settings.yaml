@@ -1,0 +1,84 @@
+# Config-driven thresholds for Lab 2 data-quality validation (CLAUDE.md S4: never hardcode
+# business thresholds in logic). Paths are relative to the repository root.
+
+data:
+  customers: BFSI_Claude_Code_Python_Dataset/data/customers.csv
+  accounts: BFSI_Claude_Code_Python_Dataset/data/accounts.csv
+  transactions: BFSI_Claude_Code_Python_Dataset/data/transactions.csv
+  incidents: BFSI_Claude_Code_Python_Dataset/data/incidents.csv
+  api_logs: BFSI_Claude_Code_Python_Dataset/data/api_logs.csv
+  application_logs: BFSI_Claude_Code_Python_Dataset/data/application_logs.csv
+  reference_data: BFSI_Claude_Code_Python_Dataset/data/reference_data.csv
+  test_cases: BFSI_Claude_Code_Python_Dataset/data/test_cases.csv
+
+expected_outputs_dir: BFSI_Claude_Code_Python_Dataset/expected_outputs
+
+audit_log_path: audit/data_quality_audit.jsonl
+
+validation:
+  # ISO-4217 codes accepted by the bank's settlement rails (BR-006).
+  valid_currencies: ["INR", "USD", "EUR", "GBP"]
+  # Reporting-period end used to flag future-dated transactions (BR-003). Set to the
+  # dataset's generation seed date (20260805), which falls inside the observed gap
+  # between the last legitimate timestamp (2026-07-30) and the first injected
+  # future-dated anomaly (2027-01-01).
+  reporting_period_end: "2026-08-05T00:00:00"
+  # High-value escalation threshold in INR for customers with non-passing KYC (BR-005).
+  kyc_high_value_threshold: 200000
+
+# Lab 3: additive weighted risk-scoring model, calibrated against
+# expected_high_risk_transactions.csv (see lab_03 plan for the calibration method).
+# Weights are business decisions, not code - keep them here so they can be
+# recalibrated without touching src/detection/risk_scoring.py.
+risk_scoring:
+  risk_category_points:
+    LOW: 5
+    MEDIUM: 15
+    HIGH: 30
+  kyc_status_points:
+    VERIFIED: 0
+    PENDING: 15
+    REJECTED: 20
+    EXPIRED: 20
+  # Points added per Lab-2 data-quality anomaly present on the transaction
+  # (duplicate id, negative amount, future-dated, invalid currency).
+  anomaly_flag_weight: 15
+  # BR-004: SUCCESS transaction on a CLOSED account.
+  closed_account_activity_weight: 25
+  # Amount-based bonus, independent of KYC state.
+  large_amount_threshold: 250000
+  large_amount_weight: 15
+  # BR-005: bad KYC (REJECTED/EXPIRED) AND amount above kyc_high_value_threshold.
+  kyc_high_value_weight: 50
+  # Measured to have negligible marginal effect on the underlying risk_score in
+  # this dataset (near-zero delta in group means) - kept as explicit, computed
+  # factors per the Lab 3 brief, with weight 0 pending future recalibration.
+  cross_location_weight: 0
+  digital_channel_weight: 0
+  digital_channels: ["MOBILE", "INTERNET_BANKING", "API"]
+  # Matches BR-011's high-risk classification threshold.
+  high_risk_threshold: 70
+
+# Lab 4: production-incident and API/application-log analysis. SLA hours per
+# severity are NOT configured here - they are looked up from reference_data.csv's
+# SLA_RULE entries at run time (see src/incidents/rules.py), since that reference
+# file is the dataset's own source of truth for the business rule.
+incidents:
+  # api_logs.csv response_time_ms above which a call is considered slow.
+  slow_api_threshold_ms: 2000
+  # api_logs.csv response_code at/above which a call is a server-side failure.
+  http_5xx_min_status: 500
+  # How many (application_module, error_code) combinations to show in the
+  # descriptive recurring-error-code report.
+  recurring_error_top_n: 10
+
+# Lab 5: test-case quality analysis over test_cases.csv.
+quality:
+  # How many (test_module, test_type) combinations to show in the descriptive
+  # failure-hotspot report.
+  hotspot_top_n: 10
+
+# Lab 6: FastAPI high-risk-transactions endpoint pagination bounds.
+api:
+  default_page_size: 50
+  max_page_size: 500

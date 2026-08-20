@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/*
+ * Light theme only (CLAUDE.md section 12): white surfaces, soft blue/muted
+ * teal accents, slate text, subtle borders. No dark-mode variant is
+ * provided intentionally -- this application does not support a dark theme.
+ */
+:root {
+  --background: #f8fafc; /* slate-50 */
+  --foreground: #0f172a; /* slate-900 */
+  color-scheme: light;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+/* Visible keyboard focus everywhere, even for elements without an explicit
+   focus-visible utility applied. */
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

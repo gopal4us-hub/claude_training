@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Analytics Dashboard — Cognizant</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+
+    --series-1: #2a78d6; /* blue */
+    --series-2: #eb6834; /* orange */
+    --series-3: #1baf7a; /* aqua */
+    --series-4: #eda100; /* yellow */
+    --series-5: #e87ba4; /* magenta */
+    --series-6: #008300; /* green */
+    --series-7: #4a3aa7; /* violet */
+    --series-8: #e34948; /* red */
+
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #d03b3b;
+
+    --brand: #00285e;      /* Cognizant-style deep navy accent */
+    --brand-2: #0b5cff;
+
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 4px 16px rgba(11,11,11,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { padding-bottom: 40px; }
+
+  a { color: var(--brand-2); }
+
+  /* ---------- Header ---------- */
+  header.app-header {
+    background: var(--brand);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .app-title { display: flex; flex-direction: column; gap: 2px; }
+  .app-title h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
+  .app-title p { margin: 0; font-size: 12.5px; color: #cfe0ff; }
+  .brand-mark {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px;
+    padding: 6px 12px;
+  }
+
+  /* ---------- Ticker ---------- */
+  .ticker-wrap {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+    height: 34px;
+    display: flex;
+    align-items: center;
+  }
+  .ticker-track {
+    display: inline-flex;
+    white-space: nowrap;
+    animation: ticker-scroll 22s linear infinite;
+    padding-left: 100%;
+    gap: 48px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brand);
+    letter-spacing: 0.3px;
+  }
+  .ticker-wrap:hover .ticker-track { animation-play-state: paused; }
+  @keyframes ticker-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; padding-left: 0; justify-content: center; width: 100%; }
+  }
+
+  /* ---------- Layout ---------- */
+  main.layout {
+    max-width: 1400px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+    align-items: start;
+  }
+  .col-main { display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .card .card-sub {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  /* ---------- Upload ---------- */
+  .dropzone {
+    border: 2px dashed var(--baseline);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    background: var(--page-plane);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .dropzone.dragover {
+    border-color: var(--brand-2);
+    background: #eef4ff;
+    color: var(--brand);
+  }
+  .dropzone strong { color: var(--brand-2); }
+  .dropzone input[type="file"] { display: none; }
+
+  .file-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .file-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--page-plane);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .file-row .fname { font-weight: 600; color: var(--text-primary); }
+  .file-row .fmeta { color: var(--text-muted); margin-left: 8px; }
+  .file-row button.remove {
+    background: none; border: none; color: var(--text-muted);
+    font-size: 15px; cursor: pointer; line-height: 1; padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .file-row button.remove:hover { background: #fdeceb; color: var(--status-critical); }
+
+  /* ---------- Triggers ---------- */
+  .trigger-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  button.btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: transform .05s, box-shadow .15s, background .15s;
+  }
+  button.btn:hover { box-shadow: var(--shadow); }
+  button.btn:active { transform: translateY(1px); }
+  button.btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  button.btn.primary:hover { background: var(--brand-2); }
+  button.btn.danger { color: var(--status-critical); }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  select.filter {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  .spacer-grow { flex: 1; }
+
+  /* ---------- KPI tiles ---------- */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+  .kpi-tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px 16px 14px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kpi-tile .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+  .kpi-tile .kpi-value { font-size: 26px; font-weight: 700; color: var(--text-primary); }
+  .kpi-tile .kpi-delta { font-size: 11.5px; font-weight: 600; }
+  .kpi-tile .kpi-delta.up-good { color: var(--status-good); }
+  .kpi-tile .kpi-delta.up-bad { color: var(--status-critical); }
+  .kpi-tile .kpi-empty { font-size: 12px; color: var(--text-muted); font-style: italic; }
+
+  /* ---------- Charts ---------- */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .chart-card canvas { max-height: 260px; }
+  .legend-row {
+    display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px;
+    font-size: 11.5px; color: var(--text-secondary);
+  }
+  .legend-chip { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 30px 10px;
+  }
+
+  /* ---------- Flow diagram ---------- */
+  .flow-diagram {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    padding: 6px 0 10px;
+  }
+  .flow-node {
+    flex: 1 0 130px;
+    min-width: 130px;
+    background: var(--page-plane);
+    border: 1.5px solid var(--gridline);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    position: relative;
+    transition: border-color .2s, background .2s, color .2s;
+  }
+  .flow-node .flow-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+  .flow-node .flow-step-num {
+    position: absolute; top: 6px; left: 8px;
+    font-size: 10px; color: var(--text-muted); font-weight: 700;
+  }
+  .flow-arrow {
+    flex: 0 0 28px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--baseline);
+    font-size: 16px;
+  }
+  .flow-node.active {
+    border-color: var(--brand-2);
+    background: #eef4ff;
+    color: var(--brand);
+  }
+  .flow-node.done {
+    border-color: var(--status-good);
+    background: #eefaee;
+    color: #0a6e0a;
+  }
+  .flow-node.done .flow-icon::after { content: " ✓"; }
+
+  /* ---------- Summary panel ---------- */
+  .summary-list {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .summary-item {
+    display: flex; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--page-plane);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .summary-item .tag {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    height: fit-content;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .tag.good { background: var(--status-good); }
+  .tag.warning { background: #b8790c; }
+  .tag.serious { background: #b8532f; }
+  .tag.critical { background: var(--status-critical); }
+  .tag.info { background: var(--brand-2); }
+
+  /* ---------- Chatbot ---------- */
+  .chat-card { display: flex; flex-direction: column; height: 640px; position: sticky; top: 20px; }
+  .chat-config {
+    display: flex; flex-direction: column; gap: 8px;
+    padding-bottom: 12px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-config label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+  .chat-config input[type="password"],
+  .chat-config input[type="text"] {
+    font: inherit; font-size: 12.5px;
+    padding: 7px 9px; border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--page-plane);
+    color: var(--text-primary);
+  }
+  .chat-config-row { display: flex; gap: 6px; }
+  .chat-config-row input { flex: 1; }
+  .chat-config small { color: var(--text-muted); font-size: 10.5px; line-height: 1.4; }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+    padding-right: 4px;
+  }
+  .msg {
+    max-width: 88%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .msg.user { align-self: flex-end; background: var(--brand); color: #fff; border-radius: 10px 10px 2px 10px; }
+  .msg.bot { align-self: flex-start; background: var(--page-plane); border: 1px solid var(--border); border-radius: 10px 10px 10px 2px; }
+  .msg.error { align-self: flex-start; background: #fdeceb; border: 1px solid #f3c9c6; color: var(--status-critical); }
+  .msg.system-note { align-self: center; color: var(--text-muted); font-size: 11.5px; font-style: italic; background: none; }
+
+  .chat-input-row {
+    display: flex; gap: 8px; margin-top: 12px;
+  }
+  .chat-input-row textarea {
+    flex: 1; resize: none; font: inherit; font-size: 13px;
+    padding: 9px 10px; border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--page-plane);
+    color: var(--text-primary);
+    min-height: 40px; max-height: 90px;
+  }
+
+  /* ---------- Footer ---------- */
+  footer.app-footer {
+    max-width: 1400px;
+    margin: 30px auto 0;
+    padding: 16px 24px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+
+  table.table-view {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.table-view th, table.table-view td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--gridline);
+    font-variant-numeric: tabular-nums;
+  }
+  table.table-view th { color: var(--text-secondary); font-weight: 700; }
+  .toggle-table-link {
+    font-size: 11.5px; color: var(--brand-2); cursor: pointer; text-decoration: underline;
+    display: inline-block; margin-top: 6px;
+  }
+
+  @media (max-width: 1100px) {
+    main.layout { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid { grid-template-columns: 1fr; }
+    .chat-card { height: 480px; position: static; }
+  }
+
+  @media print {
+    header.app-header, .ticker-wrap, .trigger-bar, .dropzone, .chat-card, footer.app-footer { display: none !important; }
+    main.layout { grid-template-columns: 1fr; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">
+    <h1>HR Analytics Dashboard</h1>
+    <p>Upload workforce data, generate insight reports, and ask the assistant questions</p>
+  </div>
+  <div class="brand-mark">COGNIZANT</div>
+</header>
+
+<div class="ticker-wrap" aria-label="Announcement ticker">
+  <div class="ticker-track">
+    <span>HR ANALYTICS &nbsp;•&nbsp; SUMMARY AND RECOMMENDATION &nbsp;•&nbsp; COGNIZANT</span>
+    <span>HR ANALYTICS &nbsp;•&nbsp; SUMMARY AND RECOMMENDATION &nbsp;•&nbsp; COGNIZANT</span>
+  </div>
+</div>
+
+<main class="layout">
+  <div class="col-main">
+
+    <!-- Upload -->
+    <section class="card" id="upload-card">
+      <h2>Upload workforce data</h2>
+      <p class="card-sub">Accepts multiple CSV or Excel (.xlsx / .xls) files — rows are merged into one dataset.</p>
+      <div class="dropzone" id="dropzone" tabindex="0">
+        <div><strong>Click to browse</strong> or drag &amp; drop files here</div>
+        <input type="file" id="file-input" multiple accept=".csv,.xlsx,.xls">
+      </div>
+      <div class="file-list" id="file-list"></div>
+    </section>
+
+    <!-- Triggers -->
+    <section class="card" id="trigger-card">
+      <h2>Actions</h2>
+      <p class="card-sub">Recompute the report, filter the dataset, or export the current view.</p>
+      <div class="trigger-bar">
+        <button class="btn primary" id="btn-generate">▶ Generate Report</button>
+        <select class="filter" id="filter-department">
+          <option value="">All departments</option>
+        </select>
+        <select class="filter" id="filter-status">
+          <option value="">All statuses</option>
+          <option value="active">Active only</option>
+          <option value="terminated">Terminated only</option>
+        </select>
+        <div class="spacer-grow"></div>
+        <button class="btn" id="btn-export">⭳ Export Report</button>
+        <button class="btn danger" id="btn-clear">✕ Clear All Data</button>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="card" id="kpi-card">
+      <h2>Key metrics</h2>
+      <p class="card-sub">Computed from the merged, filtered dataset.</p>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- Flow diagram -->
+    <section class="card" id="flow-card">
+      <h2>Report generation flow</h2>
+      <p class="card-sub">Each stage lights up as the report is produced.</p>
+      <div class="flow-diagram" id="flow-diagram"></div>
+    </section>
+
+    <!-- Charts -->
+    <section class="card" id="charts-card">
+      <h2>Workforce charts</h2>
+      <p class="card-sub">Headcount, attrition, salary and diversity — grounded in your uploaded rows.</p>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <canvas id="chart-headcount"></canvas>
+          <div class="legend-row" id="legend-headcount"></div>
+        </div>
+        <div class="chart-card">
+          <canvas id="chart-attrition"></canvas>
+          <div class="legend-row" id="legend-attrition"></div>
+        </div>
+        <div class="chart-card">
+          <canvas id="chart-salary"></canvas>
+          <div class="legend-row" id="legend-salary"></div>
+        </div>
+        <div class="chart-card">
+          <canvas id="chart-diversity"></canvas>
+          <div class="legend-row" id="legend-diversity"></div>
+        </div>
+      </div>
+      <div id="charts-empty" class="empty-state" style="display:none;">Upload data and click "Generate Report" to see charts.</div>
+    </section>
+
+    <!-- Summary -->
+    <section class="card" id="summary-card">
+      <h2>Summary &amp; recommendations</h2>
+      <p class="card-sub">Automatically generated from current data — Cognizant HR Analytics view.</p>
+      <div class="summary-list" id="summary-list">
+        <div class="empty-state">Upload data and click "Generate Report" to see a summary.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Chatbot -->
+  <aside class="card chat-card" id="chat-card">
+    <h2>HR Insights Assistant</h2>
+    <div class="chat-config">
+      <label for="api-key">Anthropic API key (stored only in this browser)</label>
+      <div class="chat-config-row">
+        <input type="password" id="api-key" placeholder="sk-ant-...">
+        <button class="btn" id="btn-save-key">Save</button>
+        <button class="btn danger" id="btn-clear-key">Clear</button>
+      </div>
+      <label for="api-model">Model</label>
+      <input type="text" id="api-model" value="claude-sonnet-5">
+      <small>Your key is saved to this browser's localStorage and sent directly to the Anthropic API from this page — never to any other server. Clear it when done on a shared machine.</small>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg system-note">Ask me about the uploaded HR data — e.g. "Which department has the highest attrition?"</div>
+    </div>
+    <div class="chat-input-row">
+      <textarea id="chat-input" placeholder="Ask about headcount, attrition, salary, diversity…"></textarea>
+      <button class="btn primary" id="btn-send">Send</button>
+    </div>
+  </aside>
+</main>
+
+<footer class="app-footer">
+  HR Analytics Dashboard · Prepared for internal workforce reporting · Cognizant &nbsp;|&nbsp; All data stays in your browser — nothing is uploaded to a server.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= State ================= */
+  var files = [];          // {id, name, rows, cols}
+  var mergedRows = [];      // flattened rows with _source
+  var lastReport = null;    // computed report object
+  var charts = {};
+
+  var SERIES = ["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300","#4a3aa7","#e34948"];
+  var STATUS = { good: "#0ca30c", warning: "#fab219", serious: "#ec835a", critical: "#d03b3b" };
+
+  var FLOW_STEPS = [
+    { icon: "⬆", label: "Upload" },
+    { icon: "🔍", label: "Parse & Validate" },
+    { icon: "🔗", label: "Merge Dataset" },
+    { icon: "🧮", label: "Compute KPIs" },
+    { icon: "📊", label: "Visualize" },
+    { icon: "🤖", label: "AI Insights" },
+    { icon: "📄", label: "Export Report" }
+  ];
+
+  /* ================= Utilities ================= */
+  function $(sel) { return document.querySelector(sel); }
+  function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+  function fmtMoney(n) {
+    if (n >= 1000000) return "$" + (n/1000000).toFixed(1) + "M";
+    if (n >= 1000) return "$" + (n/1000).toFixed(1) + "K";
+    return "$" + Math.round(n).toLocaleString("en-US");
+  }
+  function fmtPct(n) { return n.toFixed(1) + "%"; }
+  function uid() { return "f" + Math.random().toString(36).slice(2, 10); }
+
+  function findColumn(row, candidates) {
+    var keys = Object.keys(row);
+    for (var c = 0; c < candidates.length; c++) {
+      for (var k = 0; k < keys.length; k++) {
+        if (keys[k].toLowerCase().replace(/[^a-z0-9]/g, "") === candidates[c]) return keys[k];
+      }
+    }
+    return null;
+  }
+
+  var COLMAP = {
+    department: ["department", "dept", "division", "team"],
+    salary: ["salary", "annualsalary", "pay", "compensation", "basepay"],
+    gender: ["gender", "sex"],
+    age: ["age"],
+    hireDate: ["hiredate", "datehired", "startdate", "joiningdate"],
+    termDate: ["terminationdate", "enddate", "exitdate", "leavingdate"],
+    status: ["status", "employeestatus", "activestatus"],
+    jobTitle: ["jobtitle", "title", "role", "position"],
+    name: ["employeename", "name", "fullname"]
+  };
+
+  function detectColumns(rows) {
+    if (!rows.length) return {};
+    var sample = rows[0];
+    var map = {};
+    Object.keys(COLMAP).forEach(function (key) {
+      map[key] = findColumn(sample, COLMAP[key]);
+    });
+    return map;
+  }
+
+  function isTerminated(row, cols) {
+    if (cols.status) {
+      var v = String(row[cols.status] || "").toLowerCase();
+      if (v.indexOf("term") >= 0 || v.indexOf("inactive") >= 0 || v === "no" || v === "0") return true;
+      if (v.indexOf("active") >= 0 || v === "yes" || v === "1") return false;
+    }
+    if (cols.termDate) {
+      var d = row[cols.termDate];
+      if (d !== undefined && d !== null && String(d).trim() !== "") return true;
+    }
+    return false;
+  }
+
+  function parseDate(v) {
+    if (v === undefined || v === null || v === "") return null;
+    if (typeof v === "number") {
+      // Excel serial date
+      var epoch = new Date(Date.UTC(1899, 11, 30));
+      return new Date(epoch.getTime() + v * 86400000);
+    }
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  /* ================= File handling ================= */
+  var dropzone = $("#dropzone");
+  var fileInput = $("#file-input");
+  var fileListEl = $("#file-list");
+
+  dropzone.addEventListener("click", function () { fileInput.click(); });
+  dropzone.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") fileInput.click(); });
+  ["dragenter", "dragover"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) { e.preventDefault(); dropzone.classList.remove("dragover"); });
+  });
+  dropzone.addEventListener("drop", function (e) {
+    handleFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener("change", function (e) {
+    handleFiles(e.target.files);
+    fileInput.value = "";
+  });
+
+  function handleFiles(fileListRaw) {
+    Array.prototype.forEach.call(fileListRaw, function (f) {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          var wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
+          var sheetName = wb.SheetNames[0];
+          var rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          var entry = { id: uid(), name: f.name, rows: rows.length };
+          rows.forEach(function (r) { r._source = f.name; });
+          files.push(entry);
+          mergedRows = mergedRows.concat(rows);
+          renderFileList();
+          populateDepartmentFilter();
+        } catch (err) {
+          alert("Could not parse \"" + f.name + "\": " + err.message);
+        }
+      };
+      reader.onerror = function () { alert("Could not read file: " + f.name); };
+      reader.readAsArrayBuffer(f);
+    });
+  }
+
+  function renderFileList() {
+    fileListEl.innerHTML = "";
+    files.forEach(function (f) {
+      var row = document.createElement("div");
+      row.className = "file-row";
+      row.innerHTML =
+        '<span><span class="fname"></span><span class="fmeta"></span></span>' +
+        '<button class="remove" title="Remove file" data-id="' + f.id + '">×</button>';
+      row.querySelector(".fname").textContent = f.name;
+      row.querySelector(".fmeta").textContent = " — " + f.rows + " rows";
+      fileListEl.appendChild(row);
+    });
+    fileListEl.querySelectorAll("button.remove").forEach(function (btn) {
+      btn.addEventListener("click", function () { removeFile(btn.getAttribute("data-id")); });
+    });
+  }
+
+  function removeFile(id) {
+    var target = files.find(function (f) { return f.id === id; });
+    if (!target) return;
+    mergedRows = mergedRows.filter(function (r) { return r._source !== target.name; });
+    files = files.filter(function (f) { return f.id !== id; });
+    renderFileList();
+    populateDepartmentFilter();
+  }
+
+  function populateDepartmentFilter() {
+    var sel = $("#filter-department");
+    var cols = detectColumns(mergedRows);
+    var current = sel.value;
+    var depts = [];
+    if (cols.department) {
+      var set = {};
+      mergedRows.forEach(function (r) {
+        var d = r[cols.department];
+        if (d !== undefined && d !== null && String(d).trim() !== "") set[String(d).trim()] = true;
+      });
+      depts = Object.keys(set).sort();
+    }
+    sel.innerHTML = '<option value="">All departments</option>';
+    depts.forEach(function (d) {
+      var opt = document.createElement("option");
+      opt.value = d; opt.textContent = d;
+      sel.appendChild(opt);
+    });
+    if (depts.indexOf(current) >= 0) sel.value = current;
+  }
+
+  /* ================= Triggers ================= */
+  $("#btn-generate").addEventListener("click", generateReport);
+  $("#btn-clear").addEventListener("click", clearAllData);
+  $("#btn-export").addEventListener("click", function () { window.print(); });
+  $("#filter-department").addEventListener("change", generateReport);
+  $("#filter-status").addEventListener("change", generateReport);
+
+  function clearAllData() {
+    if (!files.length && !mergedRows.length) return;
+    if (!confirm("Clear all uploaded data and the current report?")) return;
+    files = [];
+    mergedRows = [];
+    lastReport = null;
+    renderFileList();
+    populateDepartmentFilter();
+    renderKPIs(null);
+    renderFlow(-1);
+    destroyCharts();
+    $("#charts-empty").style.display = "block";
+    $("#summary-list").innerHTML = '<div class="empty-state">Upload data and click "Generate Report" to see a summary.</div>';
+  }
+
+  function getFilteredRows() {
+    var cols = detectColumns(mergedRows);
+    var dept = $("#filter-department").value;
+    var statusFilter = $("#filter-status").value;
+    return mergedRows.filter(function (r) {
+      if (dept && cols.department && String(r[cols.department]).trim() !== dept) return false;
+      if (statusFilter) {
+        var term = isTerminated(r, cols);
+        if (statusFilter === "active" && term) return false;
+        if (statusFilter === "terminated" && !term) return false;
+      }
+      return true;
+    });
+  }
+
+  /* ================= Flow diagram ================= */
+  var flowEl = $("#flow-diagram");
+  function renderFlow(activeIndex) {
+    flowEl.innerHTML = "";
+    FLOW_STEPS.forEach(function (step, i) {
+      var node = document.createElement("div");
+      node.className = "flow-node" + (i < activeIndex ? " done" : i === activeIndex ? " active" : "");
+      node.innerHTML = '<span class="flow-step-num">' + (i + 1) + '</span><span class="flow-icon">' + step.icon + "</span>" + step.label;
+      flowEl.appendChild(node);
+      if (i < FLOW_STEPS.length - 1) {
+        var arrow = document.createElement("div");
+        arrow.className = "flow-arrow";
+        arrow.textContent = "→";
+        flowEl.appendChild(arrow);
+      }
+    });
+  }
+  renderFlow(-1);
+
+  function animateFlow(cb) {
+    var i = 0;
+    renderFlow(0);
+    var interval = setInterval(function () {
+      i++;
+      renderFlow(i);
+      if (i >= FLOW_STEPS.length) {
+        clearInterval(interval);
+        if (cb) cb();
+      }
+    }, 220);
+  }
+
+  /* ================= KPIs ================= */
+  var KPI_DEFS = [
+    { key: "headcount", label: "Total headcount" },
+    { key: "attrition", label: "Attrition rate" },
+    { key: "avgSalary", label: "Avg. salary" },
+    { key: "avgTenure", label: "Avg. tenure (yrs)" },
+    { key: "openRoles", label: "Terminated (open roles)" }
+  ];
+
+  function computeKPIs(rows, cols) {
+    var out = {};
+    out.headcount = { value: rows.length, ok: true };
+
+    if (cols.status || cols.termDate) {
+      var termCount = rows.filter(function (r) { return isTerminated(r, cols); }).length;
+      out.attrition = { value: rows.length ? (termCount / rows.length * 100) : 0, ok: true };
+      out.openRoles = { value: termCount, ok: true };
+    } else {
+      out.attrition = { ok: false };
+      out.openRoles = { ok: false };
+    }
+
+    if (cols.salary) {
+      var salaries = rows.map(function (r) { return parseFloat(r[cols.salary]); }).filter(function (v) { return !isNaN(v); });
+      out.avgSalary = { value: salaries.length ? salaries.reduce(function (a, b) { return a + b; }, 0) / salaries.length : 0, ok: salaries.length > 0 };
+    } else {
+      out.avgSalary = { ok: false };
+    }
+
+    if (cols.hireDate) {
+      var now = new Date();
+      var tenures = rows.map(function (r) {
+        var hd = parseDate(r[cols.hireDate]);
+        if (!hd) return null;
+        var end = cols.termDate ? (parseDate(r[cols.termDate]) || now) : now;
+        return (end - hd) / (365.25 * 86400000);
+      }).filter(function (v) { return v !== null && v >= 0; });
+      out.avgTenure = { value: tenures.length ? tenures.reduce(function (a, b) { return a + b; }, 0) / tenures.length : 0, ok: tenures.length > 0 };
+    } else {
+      out.avgTenure = { ok: false };
+    }
+
+    return out;
+  }
+
+  function renderKPIs(kpis) {
+    var grid = $("#kpi-grid");
+    grid.innerHTML = "";
+    KPI_DEFS.forEach(function (def) {
+      var data = kpis ? kpis[def.key] : null;
+      var tile = document.createElement("div");
+      tile.className = "kpi-tile";
+      var valueHtml;
+      if (!data || !data.ok) {
+        valueHtml = '<div class="kpi-empty">No data for this metric</div>';
+      } else {
+        var v = data.value, display;
+        if (def.key === "attrition") display = fmtPct(v);
+        else if (def.key === "avgSalary") display = fmtMoney(v);
+        else if (def.key === "avgTenure") display = v.toFixed(1);
+        else display = fmtInt(v);
+        valueHtml = '<div class="kpi-value">' + display + "</div>";
+      }
+      tile.innerHTML = '<div class="kpi-label">' + def.label + "</div>" + valueHtml;
+      grid.appendChild(tile);
+    });
+  }
+  renderKPIs(null);
+
+  /* ================= Charts ================= */
+  function destroyCharts() {
+    Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].destroy(); });
+    charts = {};
+    ["legend-headcount","legend-attrition","legend-salary","legend-diversity"].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.innerHTML = "";
+    });
+  }
+
+  function baseGridOptions(extra) {
+    return Object.assign({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#0b0b0b",
+          titleFont: { size: 12 },
+          bodyFont: { size: 12 },
+          padding: 8,
+          cornerRadius: 6
+        }
+      },
+      scales: {
+        x: { grid: { color: "#e1e0d9", drawTicks: false }, ticks: { color: "#52514e", font: { size: 11 } } },
+        y: { grid: { color: "#e1e0d9", drawTicks: false }, ticks: { color: "#52514e", font: { size: 11 } }, beginAtZero: true }
+      }
+    }, extra || {});
+  }
+
+  function renderLegend(elId, labels, colors) {
+    var el = document.getElementById(elId);
+    el.innerHTML = "";
+    labels.forEach(function (label, i) {
+      var chip = document.createElement("span");
+      chip.className = "legend-chip";
+      chip.innerHTML = '<span class="legend-swatch" style="background:' + colors[i % colors.length] + '"></span>' + label;
+      el.appendChild(chip);
+    });
+  }
+
+  function groupBy(rows, keyFn) {
+    var map = {};
+    rows.forEach(function (r) {
+      var k = keyFn(r);
+      if (k === undefined || k === null || String(k).trim() === "") k = "Unknown";
+      map[k] = (map[k] || 0) + 1;
+    });
+    return map;
+  }
+
+  function renderCharts(rows, cols) {
+    destroyCharts();
+    var hasAny = false;
+
+    // Headcount by department
+    if (cols.department) {
+      hasAny = true;
+      var deptCounts = groupBy(rows, function (r) { return r[cols.department]; });
+      var deptLabels = Object.keys(deptCounts).sort(function(a,b){ return deptCounts[b]-deptCounts[a]; }).slice(0, 8);
+      var deptColors = deptLabels.map(function (_, i) { return SERIES[i % SERIES.length]; });
+      charts.headcount = new Chart(document.getElementById("chart-headcount"), {
+        type: "bar",
+        data: {
+          labels: deptLabels,
+          datasets: [{
+            label: "Headcount",
+            data: deptLabels.map(function (l) { return deptCounts[l]; }),
+            backgroundColor: deptColors,
+            borderRadius: 4,
+            maxBarThickness: 24
+          }]
+        },
+        options: baseGridOptions({ plugins: { legend: { display: false }, title: { display: true, text: "Headcount by department", font: { size: 13, weight: "600" }, color: "#0b0b0b", align: "start", padding: { bottom: 10 } } } })
+      });
+      renderLegend("legend-headcount", deptLabels, deptColors);
+    }
+
+    // Attrition trend over time (by hire year, terminated count)
+    if (cols.termDate || (cols.status && cols.hireDate)) {
+      hasAny = true;
+      var byYear = {};
+      rows.forEach(function (r) {
+        if (!isTerminated(r, cols)) return;
+        var d = cols.termDate ? parseDate(r[cols.termDate]) : parseDate(r[cols.hireDate]);
+        if (!d) return;
+        var y = d.getFullYear();
+        byYear[y] = (byYear[y] || 0) + 1;
+      });
+      var years = Object.keys(byYear).sort();
+      if (years.length) {
+        charts.attrition = new Chart(document.getElementById("chart-attrition"), {
+          type: "line",
+          data: {
+            labels: years,
+            datasets: [{
+              label: "Terminations",
+              data: years.map(function (y) { return byYear[y]; }),
+              borderColor: SERIES[0],
+              backgroundColor: SERIES[0] + "1A",
+              borderWidth: 2,
+              pointRadius: 4,
+              pointBackgroundColor: SERIES[0],
+              pointBorderColor: "#fcfcfb",
+              pointBorderWidth: 2,
+              fill: true,
+              tension: 0.25
+            }]
+          },
+          options: baseGridOptions({ plugins: { legend: { display: false }, title: { display: true, text: "Attrition trend by year", font: { size: 13, weight: "600" }, color: "#0b0b0b", align: "start", padding: { bottom: 10 } } } })
+        });
+        renderLegend("legend-attrition", ["Terminations"], [SERIES[0]]);
+      }
+    }
+
+    // Salary by department
+    if (cols.department && cols.salary) {
+      hasAny = true;
+      var salSum = {}, salN = {};
+      rows.forEach(function (r) {
+        var d = r[cols.department] || "Unknown";
+        var s = parseFloat(r[cols.salary]);
+        if (isNaN(s)) return;
+        salSum[d] = (salSum[d] || 0) + s;
+        salN[d] = (salN[d] || 0) + 1;
+      });
+      var salLabels = Object.keys(salSum).sort(function(a,b){ return (salSum[b]/salN[b]) - (salSum[a]/salN[a]); }).slice(0, 8);
+      var salColors = salLabels.map(function (_, i) { return SERIES[i % SERIES.length]; });
+      if (salLabels.length) {
+        charts.salary = new Chart(document.getElementById("chart-salary"), {
+          type: "bar",
+          data: {
+            labels: salLabels,
+            datasets: [{
+              label: "Avg salary",
+              data: salLabels.map(function (l) { return Math.round(salSum[l] / salN[l]); }),
+              backgroundColor: salColors,
+              borderRadius: 4,
+              maxBarThickness: 24
+            }]
+          },
+          options: baseGridOptions({ plugins: { legend: { display: false }, title: { display: true, text: "Average salary by department", font: { size: 13, weight: "600" }, color: "#0b0b0b", align: "start", padding: { bottom: 10 } } } })
+        });
+        renderLegend("legend-salary", salLabels, salColors);
+      }
+    }
+
+    // Diversity (gender) distribution - horizontal bar
+    if (cols.gender) {
+      hasAny = true;
+      var genderCounts = groupBy(rows, function (r) { return r[cols.gender]; });
+      var genderLabels = Object.keys(genderCounts);
+      var genderColors = genderLabels.map(function (_, i) { return SERIES[i % SERIES.length]; });
+      charts.diversity = new Chart(document.getElementById("chart-diversity"), {
+        type: "bar",
+        data: {
+          labels: genderLabels,
+          datasets: [{
+            label: "Employees",
+            data: genderLabels.map(function (l) { return genderCounts[l]; }),
+            backgroundColor: genderColors,
+            borderRadius: 4,
+            maxBarThickness: 20
+          }]
+        },
+        options: baseGridOptions({
+          indexAxis: "y",
+          plugins: { legend: { display: false }, title: { display: true, text: "Diversity distribution", font: { size: 13, weight: "600" }, color: "#0b0b0b", align: "start", padding: { bottom: 10 } } }
+        })
+      });
+      renderLegend("legend-diversity", genderLabels, genderColors);
+    }
+
+    $("#charts-empty").style.display = hasAny ? "none" : "block";
+  }
+
+  /* ================= Summary & recommendations ================= */
+  function renderSummary(rows, cols, kpis) {
+    var list = $("#summary-list");
+    list.innerHTML = "";
+    var items = [];
+
+    items.push({ tag: "info", text: "Report generated from " + rows.length.toLocaleString("en-US") + " employee records across " + files.length + " uploaded file(s)." });
+
+    if (kpis.attrition.ok) {
+      var rate = kpis.attrition.value;
+      var tag = rate >= 20 ? "critical" : rate >= 12 ? "serious" : rate >= 6 ? "warning" : "good";
+      items.push({ tag: tag, text: "Overall attrition rate is " + fmtPct(rate) + ". " + (rate >= 12 ? "This is elevated — recommend a targeted retention review, focused exit interviews, and compensation benchmarking for the highest-attrition department." : "This is within a healthy range — continue monitoring quarterly.") });
+    }
+
+    if (cols.department) {
+      var deptTerm = {}, deptTotal = {};
+      rows.forEach(function (r) {
+        var d = r[cols.department] || "Unknown";
+        deptTotal[d] = (deptTotal[d] || 0) + 1;
+        if (isTerminated(r, cols)) deptTerm[d] = (deptTerm[d] || 0) + 1;
+      });
+      var worst = null, worstRate = -1;
+      Object.keys(deptTotal).forEach(function (d) {
+        var rate = deptTotal[d] ? (deptTerm[d] || 0) / deptTotal[d] * 100 : 0;
+        if (rate > worstRate && deptTotal[d] >= 3) { worstRate = rate; worst = d; }
+      });
+      if (worst) {
+        var tag2 = worstRate >= 20 ? "critical" : worstRate >= 12 ? "serious" : "warning";
+        items.push({ tag: tag2, text: "\"" + worst + "\" has the highest attrition among departments at " + fmtPct(worstRate) + ". Recommend a stay-interview cycle and manager coaching in this department." });
+      }
+      var top = Object.keys(deptTotal).sort(function (a, b) { return deptTotal[b] - deptTotal[a]; })[0];
+      if (top) items.push({ tag: "info", text: "\"" + top + "\" is the largest department with " + deptTotal[top].toLocaleString("en-US") + " employees." });
+    }
+
+    if (kpis.avgTenure.ok) {
+      items.push({ tag: kpis.avgTenure.value < 2 ? "warning" : "good", text: "Average tenure is " + kpis.avgTenure.value.toFixed(1) + " years. " + (kpis.avgTenure.value < 2 ? "Short average tenure suggests onboarding or early-career engagement gaps — consider a 90-day and 1-year check-in program." : "Tenure levels look stable.") });
+    }
+
+    if (kpis.avgSalary.ok) {
+      items.push({ tag: "info", text: "Average salary across the filtered dataset is " + fmtMoney(kpis.avgSalary.value) + "." });
+    }
+
+    if (!items.length) {
+      list.innerHTML = '<div class="empty-state">Not enough data to generate a summary.</div>';
+      return;
+    }
+
+    items.forEach(function (item) {
+      var el = document.createElement("div");
+      el.className = "summary-item";
+      el.innerHTML = '<span class="tag ' + item.tag + '">' + item.tag.toUpperCase() + '</span><span>' + item.text + '</span>';
+      list.appendChild(el);
+    });
+  }
+
+  /* ================= Generate report ================= */
+  function generateReport() {
+    if (!mergedRows.length) {
+      alert("Upload at least one CSV or Excel file first.");
+      return;
+    }
+    $("#btn-generate").disabled = true;
+    var rows = getFilteredRows();
+    var cols = detectColumns(mergedRows);
+    var kpis = computeKPIs(rows, cols);
+
+    animateFlow(function () {
+      renderKPIs(kpis);
+      renderCharts(rows, cols);
+      renderSummary(rows, cols, kpis);
+      lastReport = { rows: rows, cols: cols, kpis: kpis, generatedAt: new Date() };
+      $("#btn-generate").disabled = false;
+    });
+  }
+
+  /* ================= Chatbot ================= */
+  var chatMessages = $("#chat-messages");
+  var chatHistory = []; // {role, content}
+
+  var savedKey = localStorage.getItem("hr_dash_anthropic_key");
+  if (savedKey) $("#api-key").value = savedKey;
+  var savedModel = localStorage.getItem("hr_dash_anthropic_model");
+  if (savedModel) $("#api-model").value = savedModel;
+
+  $("#btn-save-key").addEventListener("click", function () {
+    localStorage.setItem("hr_dash_anthropic_key", $("#api-key").value.trim());
+    localStorage.setItem("hr_dash_anthropic_model", $("#api-model").value.trim());
+    addMessage("system-note", "API key saved to this browser.");
+  });
+  $("#btn-clear-key").addEventListener("click", function () {
+    localStorage.removeItem("hr_dash_anthropic_key");
+    localStorage.removeItem("hr_dash_anthropic_model");
+    $("#api-key").value = "";
+    addMessage("system-note", "API key cleared.");
+  });
+
+  function addMessage(role, text) {
+    var el = document.createElement("div");
+    el.className = "msg " + role;
+    el.textContent = text;
+    chatMessages.appendChild(el);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function dataContextSummary() {
+    if (!mergedRows.length) return "No HR data has been uploaded yet.";
+    var cols = detectColumns(mergedRows);
+    var kpis = lastReport ? lastReport.kpis : computeKPIs(mergedRows, cols);
+    var ctx = {
+      totalRecords: mergedRows.length,
+      filesUploaded: files.map(function (f) { return f.name; }),
+      detectedColumns: cols,
+      headcount: kpis.headcount.ok ? kpis.headcount.value : null,
+      attritionRatePct: kpis.attrition.ok ? Number(kpis.attrition.value.toFixed(2)) : null,
+      avgSalary: kpis.avgSalary.ok ? Math.round(kpis.avgSalary.value) : null,
+      avgTenureYears: kpis.avgTenure.ok ? Number(kpis.avgTenure.value.toFixed(2)) : null
+    };
+    if (cols.department) {
+      var deptCounts = groupBy(mergedRows, function (r) { return r[cols.department]; });
+      ctx.headcountByDepartment = deptCounts;
+    }
+    return JSON.stringify(ctx);
+  }
+
+  function sendChat() {
+    var input = $("#chat-input");
+    var text = input.value.trim();
+    if (!text) return;
+    var key = localStorage.getItem("hr_dash_anthropic_key");
+    if (!key) {
+      addMessage("error", "Please enter and save your Anthropic API key above before chatting.");
+      return;
+    }
+    var model = localStorage.getItem("hr_dash_anthropic_model") || "claude-sonnet-5";
+
+    addMessage("user", text);
+    chatHistory.push({ role: "user", content: text });
+    input.value = "";
+    $("#btn-send").disabled = true;
+    var thinkingEl = document.createElement("div");
+    thinkingEl.className = "msg bot";
+    thinkingEl.textContent = "Thinking…";
+    chatMessages.appendChild(thinkingEl);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    var systemPrompt = "You are an HR analytics assistant embedded in a dashboard. " +
+      "Answer questions about the uploaded workforce data using ONLY this JSON context: " +
+      dataContextSummary() +
+      " Be concise, specific, and reference actual numbers from the context. " +
+      "If the context lacks data to answer, say so plainly instead of guessing.";
+
+    fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 600,
+        system: systemPrompt,
+        messages: chatHistory
+      })
+    }).then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    }).then(function (result) {
+      thinkingEl.remove();
+      if (!result.ok) {
+        var errMsg = (result.data && result.data.error && result.data.error.message) || ("HTTP " + result.status);
+        addMessage("error", "Request failed: " + errMsg);
+        return;
+      }
+      var reply = (result.data.content && result.data.content[0] && result.data.content[0].text) || "(empty response)";
+      addMessage("bot", reply);
+      chatHistory.push({ role: "assistant", content: reply });
+    }).catch(function (err) {
+      thinkingEl.remove();
+      addMessage("error", "Network error contacting the Anthropic API: " + err.message);
+    }).finally(function () {
+      $("#btn-send").disabled = false;
+    });
+  }
+
+  $("#btn-send").addEventListener("click", sendChat);
+  $("#chat-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  });
+
+})();
+</script>
+</body>
+</html>

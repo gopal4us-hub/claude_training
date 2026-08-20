@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -o /tmp/report.xlsx -w 'download status:%{http_code}\\\\n' http://127.0.0.1:8123/api/exports/kpi_report_286ed0dc65744171920c6cda79a6c770.xlsx/download?session_id=__TRACKED_VAR__)",
+      "Read(//tmp/**)",
+      "Bash(python3 -c \"import openpyxl; wb=openpyxl.load_workbook\\('/tmp/report.xlsx'\\); print\\(wb.sheetnames\\)\")",
+      "Bash(curl -s http://127.0.0.1:8123/api/audit -H 'X-Session-Id: __TRACKED_VAR__')",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(len\\(d\\), 'entries'\\); [print\\(e['action']\\) for e in d]\")",
+      "Bash(kill 10210)",
+      "Bash(jobs -l)",
+      "Bash(npm --version)",
+      "Bash(timeout 20 npm ping)",
+      "Bash(npm -v)",
+      "Bash(npx --yes create-next-app@latest . --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --use-npm)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(nohup npm run dev -- -p 3010)",
+      "Bash(echo \"started with pid $!\")",
+      "Bash(pkill -f \"next dev -p 3010\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3010/ --max-time 3)",
+      "Bash(NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 nohup npm run dev -- -p 3010)",
+      "Bash(echo \"FE_PID:$!\")",
+      "Bash(curl -s -o /dev/null -w \"frontend root:%{http_code}\\\\n\" http://127.0.0.1:3010/)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(curl -s http://127.0.0.1:3010/governance)",
+      "Bash(curl -s http://127.0.0.1:3010/upload)",
+      "Bash(curl -s http://127.0.0.1:3010/)",
+      "Bash(kill 13360 13371)",
+      "Bash(pkill -f \"next-server\")",
+      "Bash(NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 nohup npm run dev -- -p 3000)",
+      "Bash(curl -s -o /dev/null -w \"frontend root:%{http_code}\\\\n\" http://127.0.0.1:3000/)"
+    ]
+  }
+}
